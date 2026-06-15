@@ -49,7 +49,7 @@ const news: Material[] = [
     publishDate: '2026-06-12',
     updatedDate: '2026-06-13',
     previewPlaceholder: 'blue',
-    relatedIds: ['n5', 'a3', 'a8'],
+    relatedIds: ['a3', 'a11', 'n11'],
     body: [
       p('Раньше показания приходилось диктовать по телефону или записывать в книжку у подъезда. Теперь всё проще: откройте приложение, найдите свой счётчик и введите цифры.'),
       p('Данные сразу попадают в управляющую компанию. Перерасчёта из-за «забыли передать» больше не будет.'),
@@ -77,7 +77,7 @@ const news: Material[] = [
     publishDate: '2026-06-09',
     updatedDate: '2026-06-09',
     previewPlaceholder: 'green',
-    relatedIds: ['a2', 'n6', 'a7'],
+    relatedIds: ['a2', 'a7', 'n6'],
     body: [
       p('Собрание собственников — это когда жильцы решают, что делать с домом: где поставить шлагбаум, как потратить деньги на ремонт, кого выбрать в совет дома.'),
       p('Теперь голосовать можно из дома. Вопросы повестки приходят в приложение, вы отмечаете «за», «против» или «воздержался» — и голос засчитан.'),
@@ -94,8 +94,8 @@ const news: Material[] = [
     id: 'n3',
     slug: 'novye-sroki-kapremonta',
     type: 'news',
-    title: 'Сроки капремонта стали понятнее',
-    cardTitle: 'Сроки капремонта стали понятнее',
+    title: 'Когда отремонтируют ваш дом',
+    cardTitle: 'Когда отремонтируют ваш дом',
     h1: 'Когда отремонтируют ваш дом',
     subtitle: 'В приложении видно, какие работы и в каком году запланированы для вашего дома.',
     rubricId: 'kapremont',
@@ -103,7 +103,7 @@ const news: Material[] = [
     publishDate: '2026-06-05',
     updatedDate: '2026-06-08',
     previewPlaceholder: 'amber',
-    relatedIds: ['a1', 'n7', 'a4'],
+    relatedIds: ['a1', 'a4', 'n7'],
     body: [
       p('Капитальный ремонт — это крупные работы: крыша, фасад, лифт, трубы. Их оплачивают из взносов, которые жильцы перечисляют каждый месяц.'),
       p('Теперь план ремонта виден в приложении: какие работы запланированы, на какой год и сколько уже накоплено на счёте дома.'),
@@ -129,7 +129,7 @@ const news: Material[] = [
     publishDate: '2026-06-03',
     updatedDate: '2026-06-03',
     previewPlaceholder: 'magenta',
-    relatedIds: ['a6', 'n8', 'a5'],
+    relatedIds: ['a5', 'a6', 'n9'],
     body: [
       p('Прорвало трубу у соседей сверху, замкнула проводка — ремонт после таких событий стоит дорого. Страховка покрывает расходы.'),
       p('Оформить полис теперь можно в приложении: выбираете программу, оплачиваете картой, документ приходит на электронную почту.'),
@@ -155,7 +155,7 @@ const news: Material[] = [
     publishDate: '2026-05-30',
     updatedDate: '2026-06-01',
     previewPlaceholder: 'violet',
-    relatedIds: ['a9', 'n1', 'a3'],
+    relatedIds: ['a9', 'n10'],
     body: [
       p('Субсидия — это помощь от государства для семей, у которых расходы на коммуналку слишком высоки по сравнению с доходом.'),
       p('Раньше для оформления собирали стопку справок. Теперь большую часть данных система получает сама — нужно только подать заявление.'),
@@ -181,7 +181,7 @@ const news: Material[] = [
     publishDate: '2026-05-27',
     updatedDate: '2026-05-27',
     previewPlaceholder: 'teal',
-    relatedIds: ['n2', 'a2', 'a7'],
+    relatedIds: ['a7', 'a2', 'n2'],
     body: [
       p('Совет дома — это активные жильцы, которые следят за качеством работ и общаются с управляющей компанией от имени всех собственников.'),
       p('Выбрать совет можно на электронном собрании: кандидаты появляются в приложении, вы голосуете за тех, кому доверяете.'),
@@ -206,7 +206,7 @@ const news: Material[] = [
     publishDate: '2026-05-22',
     updatedDate: '2026-05-24',
     previewPlaceholder: 'amber',
-    relatedIds: ['n3', 'a1', 'a4'],
+    relatedIds: ['a4', 'a1', 'n3'],
     body: [
       p('Взносы на капремонт можно копить двумя способами: в общем фонде региона или на отдельном счёте конкретного дома.'),
       p('Специальный счёт даёт собственникам больше контроля: дом сам решает, когда и какие работы заказывать.'),
@@ -232,7 +232,7 @@ const news: Material[] = [
     publishDate: '2026-05-18',
     updatedDate: '2026-05-19',
     previewPlaceholder: 'blue',
-    relatedIds: ['a8', 'n6', 'a2'],
+    relatedIds: ['a8', 'a10', 'n9'],
     body: [
       p('Управляющая компания убирает подъезды, чинит трубы, следит за лифтами. Если она работает плохо, дом вправе её сменить.'),
       p('Решение принимают на собрании собственников. Подготовить и провести его теперь можно в приложении.'),
@@ -257,7 +257,7 @@ const news: Material[] = [
     publishDate: '2026-05-14',
     updatedDate: '2026-05-15',
     previewPlaceholder: 'teal',
-    relatedIds: ['n8', 'a8', 'n1'],
+    relatedIds: ['a10', 'a8', 'n8'],
     body: [
       p('Зимой в квартире должно быть не меньше +18 °C, в угловых комнатах — +20 °C. Если температура ниже, плату за отопление пересчитают.'),
       p('Чтобы зафиксировать нарушение, вызовите представителя УК для замера. Заявку можно оставить в приложении.'),
@@ -282,7 +282,7 @@ const news: Material[] = [
     publishDate: '2026-05-10',
     updatedDate: '2026-05-11',
     previewPlaceholder: 'violet',
-    relatedIds: ['n5', 'a9', 'a3'],
+    relatedIds: ['a9', 'n5'],
     body: [
       p('Льгота — это постоянная скидка на оплату коммунальных услуг для определённых категорий жильцов.'),
       p('Проверить, положена ли вам льгота, можно в приложении: система подскажет доступные меры поддержки.'),
@@ -307,7 +307,7 @@ const news: Material[] = [
     publishDate: '2026-05-06',
     updatedDate: '2026-05-06',
     previewPlaceholder: 'blue',
-    relatedIds: ['n1', 'a3', 'n9'],
+    relatedIds: ['a3', 'a11', 'n1'],
     body: [
       p('Умный счётчик сам считывает расход и отправляет его в систему. Жильцу не нужно ничего записывать и передавать.'),
       p('Такие приборы постепенно устанавливают во многих домах. Узнать тип своего счётчика можно в приложении.'),
@@ -332,7 +332,7 @@ const news: Material[] = [
     publishDate: '2026-05-02',
     updatedDate: '2026-05-03',
     previewPlaceholder: 'green',
-    relatedIds: ['a12', 'n2', 'a7'],
+    relatedIds: ['a12', 'a7', 'n2'],
     body: [
       p('Общее имущество — это всё, чем пользуются жильцы вместе: лестницы, чердак, подвал, лифты, придомовая территория.'),
       p('За это имущество отвечают собственники. Решения о нём принимают на собрании.'),
@@ -361,7 +361,7 @@ const articles: Material[] = [
     publishDate: '2026-03-01',
     updatedDate: '2026-06-10',
     previewPlaceholder: 'amber',
-    relatedIds: ['n3', 'n7', 'a4'],
+    relatedIds: ['a4', 'n3', 'n7'],
     body: [
       p('Капитальный ремонт — это замена и восстановление крупных частей дома: крыши, фасада, инженерных систем, лифтов. Раз в несколько десятилетий любому зданию это нужно.'),
       h('Откуда берутся деньги'),
@@ -392,7 +392,7 @@ const articles: Material[] = [
     publishDate: '2026-02-15',
     updatedDate: '2026-06-12',
     previewPlaceholder: 'green',
-    relatedIds: ['n2', 'n6', 'a7'],
+    relatedIds: ['a7', 'a12', 'n2'],
     body: [
       p('Собрание собственников — это главный способ принимать решения о доме. Через него выбирают управляющую компанию, утверждают ремонт, ставят шлагбаум.'),
       h('Шаг 1. Подготовьте повестку'),
@@ -423,7 +423,7 @@ const articles: Material[] = [
     publishDate: '2026-01-20',
     updatedDate: '2026-05-28',
     previewPlaceholder: 'blue',
-    relatedIds: ['n1', 'n11', 'n9'],
+    relatedIds: ['a11', 'n1', 'n11'],
     body: [
       p('Счётчик показывает, сколько воды или электричества вы израсходовали. По этим цифрам начисляют плату. Если передать их вовремя, начисления будут точными.'),
       h('Когда снимать показания'),
@@ -452,7 +452,7 @@ const articles: Material[] = [
     publishDate: '2026-02-01',
     updatedDate: '2026-06-05',
     previewPlaceholder: 'amber',
-    relatedIds: ['n7', 'a1', 'n3'],
+    relatedIds: ['a1', 'n7', 'n3'],
     body: [
       p('Взносы на капремонт можно копить двумя способами. У каждого есть плюсы и минусы — выбор зависит от того, насколько дом готов управлять деньгами сам.'),
       h('Общий котёл'),
@@ -485,7 +485,7 @@ const articles: Material[] = [
     publishDate: '2026-03-10',
     updatedDate: '2026-05-20',
     previewPlaceholder: 'magenta',
-    relatedIds: ['n4', 'a6', 'n9'],
+    relatedIds: ['a6', 'n4'],
     body: [
       p('Страховка квартиры помогает не остаться один на один с дорогим ремонтом, если что-то случится. Но полисы отличаются — важно выбрать тот, что подойдёт именно вам.'),
       h('Что может покрывать полис'),
@@ -514,7 +514,7 @@ const articles: Material[] = [
     publishDate: '2026-03-25',
     updatedDate: '2026-05-12',
     previewPlaceholder: 'magenta',
-    relatedIds: ['n4', 'a5', 'n9'],
+    relatedIds: ['a5', 'n4', 'n9'],
     body: [
       p('Затопление — стресс, но если действовать по порядку, ущерб удастся возместить. Главное — не паниковать и всё зафиксировать.'),
       h('Первые шаги'),
@@ -543,7 +543,7 @@ const articles: Material[] = [
     publishDate: '2026-02-20',
     updatedDate: '2026-05-30',
     previewPlaceholder: 'green',
-    relatedIds: ['n6', 'n2', 'a2'],
+    relatedIds: ['a2', 'a12', 'n6'],
     body: [
       p('Совет дома — это несколько активных собственников, которых выбирают остальные жильцы. Они представляют интересы дома и держат связь с управляющей компанией.'),
       h('Что делает совет'),
@@ -570,7 +570,7 @@ const articles: Material[] = [
     publishDate: '2026-01-30',
     updatedDate: '2026-06-08',
     previewPlaceholder: 'teal',
-    relatedIds: ['n8', 'n9', 'a7'],
+    relatedIds: ['a10', 'n8', 'n9'],
     body: [
       p('Если управляющая компания плохо обслуживает дом, не нужно молча терпеть. Есть понятный порядок жалоб, который заставляет УК работать.'),
       h('Шаг 1. Обратитесь в саму УК'),
@@ -599,7 +599,7 @@ const articles: Material[] = [
     publishDate: '2026-02-10',
     updatedDate: '2026-05-25',
     previewPlaceholder: 'violet',
-    relatedIds: ['n5', 'n10', 'a3'],
+    relatedIds: ['a10', 'n5', 'n10'],
     body: [
       p('Государство помогает оплачивать коммунальные услуги двумя способами: субсидией и льготой. Их часто путают, хотя работают они по-разному.'),
       h('Субсидия'),
@@ -632,7 +632,7 @@ const articles: Material[] = [
     publishDate: '2026-03-05',
     updatedDate: '2026-05-18',
     previewPlaceholder: 'blue',
-    relatedIds: ['a3', 'n1', 'a8'],
+    relatedIds: ['a8', 'a3', 'n9'],
     body: [
       p('Квитанция кажется набором цифр, но в ней всё логично. Если понимать строки, легко заметить ошибку и не переплатить.'),
       h('Основные разделы'),
@@ -659,7 +659,7 @@ const articles: Material[] = [
     publishDate: '2026-04-01',
     updatedDate: '2026-06-01',
     previewPlaceholder: 'teal',
-    relatedIds: ['n1', 'a3', 'n11'],
+    relatedIds: ['a3', 'n1', 'n11'],
     body: [
       p('Привязка квартиры — это связывание вашего жилья с профилем. После неё открываются счётчики, начисления, собрания и заявки.'),
       h('Что понадобится'),
@@ -686,7 +686,7 @@ const articles: Material[] = [
     publishDate: '2026-01-15',
     updatedDate: '2026-05-22',
     previewPlaceholder: 'green',
-    relatedIds: ['n12', 'a2', 'a7'],
+    relatedIds: ['a2', 'a7', 'n12'],
     body: [
       p('Купив квартиру, вы становитесь не только хозяином своих метров, но и совладельцем всего дома. Это даёт права и накладывает обязанности.'),
       h('Ваши права'),
@@ -714,6 +714,64 @@ export function getMaterial(type: 'news' | 'article', slug: string): Material | 
 
 export function getById(id: string): Material | undefined {
   return materials.find((m) => m.id === id);
+}
+
+/** Маршрут карточки материала (внутренний путь без префикса hash). */
+export function materialPath(m: Material): string {
+  return `/${m.type === 'news' ? 'news' : 'articles'}/${m.slug}`;
+}
+
+/** Hash-href карточки для <a href> (HashRouter). */
+export function materialHref(m: Material): string {
+  return `#${materialPath(m)}`;
+}
+
+/** Связанные материалы заданного типа из relatedIds (порядок сохраняется, до limit). */
+export function relatedByType(
+  material: Material,
+  type: MaterialType,
+  limit = 3
+): Material[] {
+  return material.relatedIds
+    .map(getById)
+    .filter((m): m is Material => Boolean(m) && m!.type === type)
+    .slice(0, limit);
+}
+
+/** Сколько материалов заданного типа в заданной рубрике (для кросс-ссылки списка). */
+export function countByTypeAndRubric(type: MaterialType, rubricId: string): number {
+  return materials.filter((m) => m.type === type && m.rubricId === rubricId).length;
+}
+
+/** Новости по типу, отсортированные по дате публикации убыв. (плоская лента). */
+export function newsByDate(): Material[] {
+  return materials
+    .filter((m) => m.type === 'news')
+    .sort((a, b) => b.publishDate.localeCompare(a.publishDate));
+}
+
+/** Группировка статей по рубрикам: секции в порядке справочника `rubrics`,
+ *  внутри секции — по `updatedDate` убыв. (кураторская свежесть). Пустые
+ *  рубрики опускаются. */
+export function articlesGroupedByRubric(
+  filterRubric?: string | null,
+  query?: string
+): { rubric: Rubric; items: Material[] }[] {
+  const q = (query ?? '').trim().toLowerCase();
+  return rubrics
+    .filter((r) => !filterRubric || r.id === filterRubric)
+    .map((r) => ({
+      rubric: r,
+      items: materials
+        .filter((m) => m.type === 'article' && m.rubricId === r.id)
+        .filter((m) => {
+          if (!q) return true;
+          const hay = `${m.title} ${m.cardTitle} ${m.subtitle}`.toLowerCase();
+          return hay.includes(q);
+        })
+        .sort((a, b) => b.updatedDate.localeCompare(a.updatedDate)),
+    }))
+    .filter((g) => g.items.length > 0);
 }
 
 /** Активно ли инфо-сообщение: «сегодня» (TODAY) попадает в [activeFrom, activeTo].

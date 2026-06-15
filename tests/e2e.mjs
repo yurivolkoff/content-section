@@ -59,6 +59,17 @@ async function main() {
   );
   const cardsCount = await page.locator('.content-card').count();
   await expect(cardsCount === 6, '01.2 — показано 6 карточек (PAGE_SIZE)', `got ${cardsCount}`);
+  // Новости — плоская лента: карточка показывает дату публикации.
+  const firstNewsCardText = await page.locator('.content-card').first().innerText();
+  await expect(
+    /\d{1,2}\s+(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)\s+202\d/.test(firstNewsCardText),
+    '01.3 — карточка новости показывает дату публикации'
+  );
+  // Карточка-превью — ссылка <a href> (a11y), не <button>.
+  await expect(
+    (await page.locator('a.content-card').count()) === cardsCount,
+    '01.4 — карточки-превью являются ссылками <a href>'
+  );
 
   // ─── 2. NoticeBanner виден и закрывается ────────────────────────────
   const noticeVisible = await page.getByRole('status').first().isVisible();
@@ -117,9 +128,14 @@ async function main() {
   );
   const breadcrumbNav = page.getByRole('navigation', { name: 'Хлебные крошки' });
   await expect(await breadcrumbNav.isVisible(), '06.2 — хлебные крошки видны');
+  // Новость: дата в шапке, БЕЗ «Обновлено» и БЕЗ оглавления (различение типов).
   await expect(
-    await page.getByText(/Обновлено:/).isVisible(),
-    '06.3 — «Обновлено» присутствует'
+    (await page.getByText(/^Обновлено /).count()) === 0,
+    '06.3 — на новости нет «Обновлено» (только дата публикации)'
+  );
+  await expect(
+    (await page.getByRole('navigation', { name: 'Содержание статьи' }).count()) === 0,
+    '06.4 — на новости нет оглавления'
   );
   await shot(page, '04-news-card');
 
@@ -132,43 +148,81 @@ async function main() {
   );
   await page.waitForTimeout(3200); // дать тосту исчезнуть
 
-  // ─── 8. Related-клик → другой материал ──────────────────────────────
+  // ─── 8. Два именованных related-блока на новости → клик ─────────────
+  // На новости: «Статьи по теме» (article-related) + «Другие новости» (news-related).
   const beforeRelated = page.url();
-  const related = page.getByRole('heading', { name: 'Материалы по теме' });
-  await expect(await related.isVisible(), '08.1 — блок «Материалы по теме» виден');
-  // первая related-карточка
-  await page.locator('section', { has: related }).locator('.content-card').first().click();
-  await page.waitForTimeout(300);
-  await expect(beforeRelated !== page.url(), '08.2 — related-клик сменил материал');
-
-  // ─── 9. Крошки назад → список ───────────────────────────────────────
-  await page.getByRole('navigation', { name: 'Хлебные крошки' })
-    .getByRole('button', { name: 'Новости' }).click();
-  await page.waitForTimeout(250);
-  await expect(/#\/news$/.test(page.url()), '09.1 — крошка «Новости» вернула на список', page.url().split('#')[1]);
+  const relArticles = page.getByRole('heading', { name: 'Статьи по теме' });
+  await expect(await relArticles.isVisible(), '08.1 — блок «Статьи по теме» виден на новости');
   await expect(
-    await page.getByRole('heading', { level: 1, name: 'Новости' }).isVisible(),
-    '09.2 — список новостей снова виден'
+    (await page.getByRole('heading', { name: 'Другие новости' }).count()) > 0,
+    '08.2 — блок «Другие новости» присутствует на новости'
   );
+  // На новости НЕ должно быть статейных заголовков «Похожие статьи»/«Новости по теме».
+  await expect(
+    (await page.getByRole('heading', { name: 'Похожие статьи' }).count()) === 0,
+    '08.3 — на новости нет блока «Похожие статьи» (это для статьи)'
+  );
+  // первая карточка из блока «Статьи по теме»
+  await page.locator('section', { has: relArticles }).locator('.content-card').first().click();
+  await page.waitForTimeout(300);
+  await expect(beforeRelated !== page.url(), '08.4 — related-клик сменил материал');
+  await expect(/#\/articles\//.test(page.url()), '08.5 — «Статьи по теме» ведёт на статью', page.url().split('#')[1]);
 
-  // ─── 10. Переход на /articles через меню ────────────────────────────
-  await page.getByRole('navigation', { name: 'Разделы контента' })
+  // ─── 9. Крошки назад → список (мы на статье после related-клика) ────
+  await page.getByRole('navigation', { name: 'Хлебные крошки' })
     .getByRole('button', { name: 'Статьи' }).click();
   await page.waitForTimeout(250);
-  await expect(/#\/articles$/.test(page.url()), '10.1 — переход на /articles', page.url().split('#')[1]);
+  await expect(/#\/articles$/.test(page.url()), '09.1 — крошка «Статьи» вернула на список', page.url().split('#')[1]);
   await expect(
     await page.getByRole('heading', { level: 1, name: 'Статьи' }).isVisible(),
-    '10.2 — заголовок «Статьи» виден'
+    '09.2 — список статей снова виден'
+  );
+
+  // ─── 10. AppHeader: активный раздел по типу открытого материала ─────
+  // Сейчас мы на списке статей: пункт «Статьи» активен (aria-current=page).
+  const navMenu = page.getByRole('navigation', { name: 'Разделы контента' });
+  await expect(
+    (await navMenu.getByRole('button', { name: 'Статьи', current: 'page' }).count()) === 1,
+    '10.1 — на /articles активен пункт «Статьи»'
   );
   await shot(page, '05-articles-list');
 
-  // ─── 11. Карточка статьи (без даты публикации в мете) ───────────────
+  // ─── 11. Карточка статьи: «Обновлено», оглавление, два related-блока ─
   await page.locator('.content-card').first().click();
   await page.waitForTimeout(300);
   await expect(/#\/articles\//.test(page.url()), '11.1 — URL карточки статьи', page.url().split('#')[1]);
   await expect(
     await page.getByRole('navigation', { name: 'Хлебные крошки' }).getByText('Статьи').isVisible(),
     '11.2 — крошка «Статьи» в карточке статьи'
+  );
+  // Статья: «Обновлено {дата}» в шапке, без даты публикации.
+  await expect(
+    (await page.getByText(/^Обновлено \d/).count()) >= 1,
+    '11.3 — на статье есть «Обновлено {дата}» в шапке'
+  );
+  // Оглавление-якоря (статья a1 «Как устроен капремонт» имеет ≥3 heading).
+  const toc = page.getByRole('navigation', { name: 'Содержание статьи' });
+  await expect(await toc.isVisible(), '11.4 — оглавление статьи видно (heading ≥ 3)');
+  // Клик по первому якорю оглавления → плавный скролл к подзаголовку.
+  const beforeScroll = await page.evaluate(() => window.scrollY);
+  await toc.getByRole('link').first().click();
+  await page.waitForTimeout(600);
+  const afterScroll = await page.evaluate(() => window.scrollY);
+  await expect(afterScroll > beforeScroll, '11.5 — клик по якорю прокрутил страницу', `y ${beforeScroll}→${afterScroll}`);
+  // Два именованных related-блока статьи.
+  await expect(
+    (await page.getByRole('heading', { name: 'Похожие статьи' }).count()) >= 1,
+    '11.6 — блок «Похожие статьи» на статье'
+  );
+  await expect(
+    (await page.getByRole('heading', { name: 'Новости по теме' }).count()) >= 1,
+    '11.7 — блок «Новости по теме» на статье'
+  );
+  // AppHeader: на странице статьи активна «Статьи», не «Новости».
+  await expect(
+    (await page.getByRole('navigation', { name: 'Разделы контента' })
+      .getByRole('button', { name: 'Статьи', current: 'page' }).count()) === 1,
+    '11.8 — на странице статьи активен пункт «Статьи» (AppHeader)'
   );
   await shot(page, '06-article-card');
 
@@ -207,7 +261,7 @@ async function main() {
     await page.getByRole('heading', { name: 'Ничего не нашли' }).isVisible(),
     '14.1 — /news пусто по запросу «руководство»'
   );
-  const hint = page.getByRole('button', { name: /Нашли \d+ в разделе «Статьи»/ });
+  const hint = page.getByRole('button', { name: /\d+ материал[ао]?в? по запросу — в разделе «Статьи» →/ });
   await expect(await hint.isVisible(), '14.2 — кросс-подсказка на Статьи видна');
   await shot(page, '07-cross-hint');
   await hint.click();
@@ -233,7 +287,7 @@ async function main() {
     '15.1 — пустой результат без совпадений нигде'
   );
   await expect(
-    (await page.getByRole('button', { name: /Нашли \d+ в разделе/ }).count()) === 0,
+    (await page.getByRole('button', { name: /по запросу — в разделе/ }).count()) === 0,
     '15.2 — кросс-подсказки нет, раз в другом разделе тоже 0'
   );
 
@@ -273,6 +327,81 @@ async function main() {
   await expect(
     await page.getByRole('status').first().isVisible(),
     '17.1 — Notice-баннер виден после reload (TODAY в [activeFrom, activeTo])'
+  );
+
+  // ─── 18. Статьи — каталог по рубрикам (секции H3) ──────────────────
+  // Главный визуальный дифференциатор: статьи = каталог, не плоская лента.
+  await page.goto(url('/articles'));
+  await page.waitForLoadState('networkidle');
+  // Рубрики-секции рендерятся как H3 (6 рубрик с материалами).
+  const rubricHeadings = await page.getByRole('heading', { level: 3 }).count();
+  await expect(rubricHeadings >= 3, '18.1 — каталог статей сгруппирован по рубрикам (H3 секции)', `H3=${rubricHeadings}`);
+  // Под секцией «Капремонт» есть карточки.
+  const kapHeading = page.getByRole('heading', { level: 3, name: 'Капремонт' });
+  await expect(await kapHeading.isVisible(), '18.2 — секция «Капремонт» видна');
+  const kapCards = await page.locator('section', { has: kapHeading }).locator('.content-card').count();
+  await expect(kapCards >= 2, '18.3 — под рубрикой «Капремонт» есть карточки', `cards=${kapCards}`);
+  // Карточка статьи — БЕЗ даты публикации.
+  const firstArticleCardText = await page.locator('.content-card').first().innerText();
+  await expect(
+    !/\d{1,2}\s+(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)\s+202\d/.test(firstArticleCardText),
+    '18.4 — карточка статьи без даты публикации',
+    firstArticleCardText.replace(/\n/g, ' ').slice(0, 60)
+  );
+  await shot(page, '05-articles-list');
+
+  // ─── 19. При активном чипе — одна секция каталога ──────────────────
+  await page.locator('button[aria-pressed]', { hasText: 'Капремонт' }).click();
+  await page.waitForTimeout(200);
+  const oneSection = await page.getByRole('heading', { level: 3 }).count();
+  await expect(oneSection === 1, '19.1 — при активном чипе видна одна секция-рубрика', `H3=${oneSection}`);
+
+  // ─── 20. Постоянная кросс-ссылка /articles → /news?rubric ──────────
+  // Под результатами рубрики — ссылка «{N} новост(ь/и/ей) по теме «Капремонт» →».
+  const crossNews = page.getByRole('button', { name: /\d+ новост\S* по теме «Капремонт» →/ });
+  await expect(await crossNews.isVisible(), '20.1 — постоянная кросс-ссылка на Новости видна под каталогом');
+  await crossNews.click();
+  await page.waitForTimeout(300);
+  await expect(
+    /#\/news\?rubric=kapremont/.test(page.url()),
+    '20.2 — кросс-ссылка ведёт на /news?rubric=kapremont',
+    page.url().split('#')[1]
+  );
+  // Целевой список применил фильтр-рубрику: показаны только новости «Капремонт».
+  await expect(
+    await page.getByRole('heading', { level: 1, name: 'Новости' }).isVisible(),
+    '20.3 — открылся список Новостей'
+  );
+  const newsKapCards = await page.locator('.content-card').count();
+  await expect(newsKapCards > 0, '20.4 — на /news?rubric=kapremont есть отфильтрованные карточки', `cards=${newsKapCards}`);
+  await shot(page, '07-cross-hint');
+
+  // ─── 21. Обратная кросс-ссылка /news → /articles?rubric ────────────
+  // На /news с активной рубрикой — ссылка «{N} стат(ья/ьи/ей) по теме «…» →».
+  const crossArticles = page.getByRole('button', { name: /\d+ стат\S* по теме «Капремонт» →/ });
+  await expect(await crossArticles.isVisible(), '21.1 — на /news видна кросс-ссылка на Статьи');
+  await crossArticles.click();
+  await page.waitForTimeout(300);
+  await expect(
+    /#\/articles\?rubric=kapremont/.test(page.url()),
+    '21.2 — кросс-ссылка ведёт на /articles?rubric=kapremont',
+    page.url().split('#')[1]
+  );
+  await expect(
+    (await page.getByRole('heading', { level: 3, name: 'Капремонт' }).count()) === 1,
+    '21.3 — /articles?rubric=kapremont показал одну секцию «Капремонт»'
+  );
+
+  // ─── 22. Плюрализация склонений в кросс-ссылке ─────────────────────
+  // «Собрания собственников»: проверяем корректную форму слова по числу.
+  await page.goto(url('/articles?rubric=oss'));
+  await page.waitForLoadState('networkidle');
+  const ossCross = page.getByRole('button', { name: /\d+ новост\S* по теме «Собрания собственников» →/ });
+  const ossCrossText = (await ossCross.count()) > 0 ? await ossCross.first().innerText() : '';
+  await expect(
+    /^\d+ новост(ь|и|ей) по теме/.test(ossCrossText),
+    '22.1 — плюрализация слова «новость» корректна',
+    ossCrossText
   );
 
   // ─── FINAL ───────────────────────────────────────────────────────────

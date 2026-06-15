@@ -9,8 +9,20 @@ import { Pagination } from '../components/content/Pagination';
 import { NoticeBanner } from '../components/content/NoticeBanner';
 import { SearchField } from '../components/content/SearchField';
 import { useContentStore, PAGE_SIZE } from '../lib/store';
-import { materials, rubrics, activeNotice, isNoticeActive, countMatching } from '../lib/seed';
-import type { MaterialType } from '../lib/types';
+import {
+  materials,
+  rubrics,
+  rubricLabel,
+  activeNotice,
+  isNoticeActive,
+  countMatching,
+  countByTypeAndRubric,
+  articlesGroupedByRubric,
+  materialPath,
+  materialHref,
+} from '../lib/seed';
+import { plural, PLURAL_FORMS } from '../lib/format';
+import type { Material, MaterialType } from '../lib/types';
 
 export interface ListScreenProps {
   type: MaterialType;
@@ -22,7 +34,7 @@ type LoadState = 'idle' | 'loading';
 
 const ASSET_BASE = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 
-/** Другой раздел и его маршрут — для кросс-подсказки на empty-состоянии. */
+/** Другой раздел и его маршрут — для кросс-ссылки и кросс-подсказки. */
 const OTHER: Record<MaterialType, { type: MaterialType; label: string; path: string }> = {
   news: { type: 'article', label: 'Статьи', path: '/articles' },
   article: { type: 'news', label: 'Новости', path: '/news' },
@@ -42,11 +54,21 @@ export function ListScreen({ type, title, searchPlaceholder }: ListScreenProps) 
 
   const [loadState, setLoadState] = React.useState<LoadState>('idle');
 
-  // Применяем входящий ?q=… из URL (кросс-подсказка ведёт сюда с тем же запросом).
+  const isArticles = type === 'article';
+
+  // Применяем входящие ?q=… и ?rubric=… из URL (кросс-ссылки ведут сюда).
   React.useEffect(() => {
-    const incoming = new URLSearchParams(location.search).get('q');
-    if (incoming !== null) {
-      const decoded = incoming.trim();
+    const params = new URLSearchParams(location.search);
+    const incomingQ = params.get('q');
+    const incomingRubric = params.get('rubric');
+    if (incomingRubric !== null) {
+      const valid = rubrics.some((r) => r.id === incomingRubric);
+      if (valid && incomingRubric !== activeRubric) {
+        setQuery(type, '');
+        setRubric(type, incomingRubric);
+      }
+    } else if (incomingQ !== null) {
+      const decoded = incomingQ.trim();
       if (decoded && decoded !== query) {
         setRubric(type, null);
         setQuery(type, decoded);
@@ -62,25 +84,38 @@ export function ListScreen({ type, title, searchPlaceholder }: ListScreenProps) 
   );
   const [dismissedError, setDismissedError] = React.useState(false);
 
-  // Фильтрация по типу + рубрике + запросу
+  // Плоская фильтрация (используется новостями; для статей — каталог ниже).
   const filtered = React.useMemo(() => {
     const q = query.trim().toLowerCase();
-    return materials.filter((m) => {
-      if (m.type !== type) return false;
-      if (activeRubric && m.rubricId !== activeRubric) return false;
-      if (q) {
-        const hay = `${m.title} ${m.cardTitle} ${m.subtitle}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
+    return materials
+      .filter((m) => {
+        if (m.type !== type) return false;
+        if (activeRubric && m.rubricId !== activeRubric) return false;
+        if (q) {
+          const hay = `${m.title} ${m.cardTitle} ${m.subtitle}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      // Новости — реверс-хронология по дате публикации.
+      .sort((a, b) => b.publishDate.localeCompare(a.publishDate));
   }, [type, activeRubric, query]);
 
-  const visible = filtered.slice(0, page * PAGE_SIZE);
-  const isEmpty = filtered.length === 0;
+  // Каталог статей по рубрикам (секции H3 + карточки по updatedDate убыв.).
+  const grouped = React.useMemo(
+    () => (isArticles ? articlesGroupedByRubric(activeRubric, query) : []),
+    [isArticles, activeRubric, query]
+  );
+
+  const totalFiltered = isArticles
+    ? grouped.reduce((sum, g) => sum + g.items.length, 0)
+    : filtered.length;
+  const isEmpty = totalFiltered === 0;
   const filterActive = Boolean(activeRubric) || query.trim().length > 0;
 
-  // Кросс-подсказка: тот же запрос в другом разделе.
+  const visible = filtered.slice(0, page * PAGE_SIZE);
+
+  // Кросс-подсказка на empty: тот же запрос в другом разделе (по тексту).
   const other = OTHER[type];
   const otherCount = React.useMemo(
     () => countMatching(other.type, query),
@@ -91,29 +126,50 @@ export function ListScreen({ type, title, searchPlaceholder }: ListScreenProps) 
       ? { count: otherCount, label: other.label, path: other.path }
       : null;
 
+  // Постоянная кросс-ссылка под результатами по текущей рубрике (не только empty).
+  // Показываем, только если рубрика выбрана, есть результаты в этом разделе,
+  // и в другом разделе по этой рубрике тоже есть материалы.
+  const crossRubricCount =
+    activeRubric ? countByTypeAndRubric(other.type, activeRubric) : 0;
+  const showCrossRubricLink = !isEmpty && Boolean(activeRubric) && crossRubricCount > 0;
+
   // Баннер показываем только в активный период (TODAY ∈ [activeFrom, activeTo]).
   const showNotice = !noticeDismissed && isNoticeActive(activeNotice);
 
   function handleMore() {
     setLoadState('loading');
-    // имитируем подгрузку со скелетонами
     window.setTimeout(() => {
       nextPage(type);
       setLoadState('idle');
     }, 400);
   }
 
-  function go(slug: string) {
-    navigate(`/${type === 'news' ? 'news' : 'articles'}/${slug}`);
+  function go(e: React.MouseEvent, m: Material) {
+    e.preventDefault();
+    navigate(materialPath(m));
     window.scrollTo({ top: 0 });
   }
 
-  // Переход в другой раздел с тем же запросом (#/articles?q=…).
-  function goOther() {
+  // Переход в другой раздел с тем же запросом (кросс-подсказка на empty).
+  function goOtherQuery() {
     const q = encodeURIComponent(query.trim());
     navigate(`${other.path}?q=${q}`);
     window.scrollTo({ top: 0 });
   }
+
+  // Переход в другой раздел по текущей рубрике (постоянная кросс-ссылка).
+  function goOtherRubric() {
+    if (!activeRubric) return;
+    navigate(`${other.path}?rubric=${encodeURIComponent(activeRubric)}`);
+    window.scrollTo({ top: 0 });
+  }
+
+  // Текст постоянной кросс-ссылки по типу другого раздела.
+  const crossRubricText = activeRubric
+    ? other.type === 'article'
+      ? `${crossRubricCount} ${plural(crossRubricCount, PLURAL_FORMS.article)} по теме «${rubricLabel(activeRubric)}» →`
+      : `${crossRubricCount} ${plural(crossRubricCount, PLURAL_FORMS.news)} по теме «${rubricLabel(activeRubric)}» →`
+    : '';
 
   return (
     <PageShell>
@@ -174,18 +230,60 @@ export function ListScreen({ type, title, searchPlaceholder }: ListScreenProps) 
           onReset={() => { setRubric(type, null); setQuery(type, ''); }}
           filterActive={filterActive}
           crossHint={crossHint}
-          onCrossHint={goOther}
+          onCrossHint={goOtherQuery}
         />
+      ) : isArticles ? (
+        <>
+          {/* Каталог: секции по рубрикам (H3 рубрики + карточки под ней) */}
+          {grouped.map((g) => (
+            <section key={g.rubric.id} style={{ marginBottom: 40 }}>
+              <h3
+                style={{
+                  margin: '0 0 16px',
+                  fontSize: 24,
+                  lineHeight: '30px',
+                  letterSpacing: '-1px',
+                  fontWeight: 500,
+                  color: 'var(--color-text-primary)',
+                }}
+              >
+                {g.rubric.label}
+              </h3>
+              <div className="content-grid">
+                {g.items.map((m) => (
+                  <ContentCard
+                    key={m.id}
+                    material={m}
+                    href={materialHref(m)}
+                    onClick={(e) => go(e, m)}
+                  />
+                ))}
+              </div>
+            </section>
+          ))}
+          {showCrossRubricLink && (
+            <CrossRubricLink text={crossRubricText} onClick={goOtherRubric} />
+          )}
+        </>
       ) : (
         <>
+          {/* Новости — плоская лента по дате */}
           <div className="content-grid">
             {visible.map((m) => (
-              <ContentCard key={m.id} material={m} onClick={() => go(m.slug)} />
+              <ContentCard
+                key={m.id}
+                material={m}
+                href={materialHref(m)}
+                onClick={(e) => go(e, m)}
+              />
             ))}
             {loadState === 'loading' &&
               Array.from({ length: 3 }).map((_, i) => <CardSkeleton key={`sk-${i}`} />)}
           </div>
           <Pagination shown={visible.length} total={filtered.length} onMore={handleMore} />
+          {showCrossRubricLink && (
+            <CrossRubricLink text={crossRubricText} onClick={goOtherRubric} />
+          )}
         </>
       )}
     </PageShell>
@@ -196,6 +294,28 @@ interface CrossHint {
   count: number;
   label: string;
   path: string;
+}
+
+/** Постоянная кросс-ссылка под результатами рубрики (в другой раздел). */
+function CrossRubricLink({ text, onClick }: { text: string; onClick: () => void }) {
+  return (
+    <div style={{ marginTop: 24, paddingTop: 20, borderTop: '1px solid var(--color-border-subtle)' }}>
+      <button
+        type="button"
+        onClick={onClick}
+        className="cross-hint-link"
+        style={{
+          fontSize: 16,
+          lineHeight: '24px',
+          fontWeight: 500,
+          color: 'var(--color-action-primary)',
+          background: 'transparent',
+        }}
+      >
+        {text}
+      </button>
+    </div>
+  );
 }
 
 function EmptyState({
@@ -246,7 +366,7 @@ function EmptyState({
             background: 'transparent',
           }}
         >
-          {`Нашли ${crossHint.count} в разделе «${crossHint.label}» →`}
+          {`${crossHint.count} ${plural(crossHint.count, PLURAL_FORMS.material)} по запросу — в разделе «${crossHint.label}» →`}
         </button>
       )}
       {filterActive && (
@@ -297,8 +417,7 @@ function ErrorState({ onRetry }: { onRetry: () => void }) {
 
 /**
  * Иллюстрация состояния: пытается показать PNG из Figma, при отсутствии файла
- * (onError) — фолбэк на иконку из набора. Так прототип не ломается, если
- * иллюстрацию не удалось вытащить.
+ * (onError) — фолбэк на иконку из набора.
  */
 function StateIllustration({
   src,

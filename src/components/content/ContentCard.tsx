@@ -2,26 +2,20 @@ import React from 'react';
 import { Pill } from '../ui/Pill';
 import { Icon } from '../ui/Icon';
 import { rubricLabel, previewGradients, rubricIcon } from '../../lib/seed';
+import { formatDate } from '../../lib/format';
 import type { Material } from '../../lib/types';
 
 export interface ContentCardProps {
   material: Material;
-  onClick: () => void;
+  /** Hash-маршрут карточки (#/news/slug или #/articles/slug). */
+  href: string;
+  onClick: (e: React.MouseEvent) => void;
 }
 
-function formatDate(iso: string): string {
-  const months = [
-    'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
-    'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря',
-  ];
-  const d = new Date(iso);
-  return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
-}
-
-export function ContentCard({ material, onClick }: ContentCardProps) {
+export function ContentCard({ material, href, onClick }: ContentCardProps) {
   const isNews = material.type === 'news';
   return (
-    <button type="button" onClick={onClick} className="content-card">
+    <a href={href} onClick={onClick} className="content-card">
       {/* Плейсхолдер-превью: CSS-градиент + иконка рубрики (не реальная картинка) */}
       <span
         aria-hidden
@@ -45,15 +39,16 @@ export function ContentCard({ material, onClick }: ContentCardProps) {
           padding: 20,
         }}
       >
-        {/* Мета: для новостей — дата + рубрика; для статей — только рубрика */}
+        {/* Мета: новость — рубрика + дата публикации; статья — только рубрика (без даты).
+            Контраст мета-текста ≥ 4.5:1 — text-secondary (#5E6984 на белом ≈ 5.3:1). */}
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <Pill tone="info">{rubricLabel(material.rubricId)}</Pill>
           {isNews && (
             <span
               style={{
-                fontSize: 12,
+                fontSize: 13,
                 lineHeight: '16px',
-                color: 'var(--color-text-muted)',
+                color: 'var(--color-text-secondary)',
               }}
             >
               {formatDate(material.publishDate)}
@@ -72,7 +67,20 @@ export function ContentCard({ material, onClick }: ContentCardProps) {
         >
           {material.cardTitle}
         </span>
+
+        {/* Лид — короткий подзаголовок (и у новости, и у статьи) */}
+        {material.subtitle && (
+          <span
+            style={{
+              fontSize: 14,
+              lineHeight: '20px',
+              color: 'var(--color-text-secondary)',
+            }}
+          >
+            {material.subtitle}
+          </span>
+        )}
       </span>
-    </button>
+    </a>
   );
 }

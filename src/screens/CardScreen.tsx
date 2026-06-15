@@ -7,20 +7,13 @@ import { Button } from '../components/ui/Button';
 import { Pill } from '../components/ui/Pill';
 import { Icon } from '../components/ui/Icon';
 import { MaterialBody } from '../components/content/MaterialBody';
+import { TableOfContents } from '../components/content/TableOfContents';
 import { PromoBanner } from '../components/content/PromoBanner';
 import { RelatedMaterials } from '../components/content/RelatedMaterials';
 import { getMaterial, rubricLabel } from '../lib/seed';
+import { formatDate } from '../lib/format';
 import { notImplemented } from '../lib/toast';
 import type { MaterialType } from '../lib/types';
-
-function formatDate(iso: string): string {
-  const months = [
-    'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
-    'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря',
-  ];
-  const d = new Date(iso);
-  return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
-}
 
 export interface CardScreenProps {
   type: MaterialType;
@@ -65,14 +58,14 @@ export function CardScreen({ type }: CardScreenProps) {
           {material.h1}
         </h1>
 
-        {/* Мета: рубрика (Pill) + дата публикации (только для новостей) */}
+        {/* Мета: рубрика (Pill) + дата.
+            Новость — дата публикации. Статья — «Обновлено {дата}» (без даты публикации).
+            Контраст мета-текста ≥ 4.5:1: text-secondary (#5E6984 на белом ≈ 5.3:1). */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24, flexWrap: 'wrap' }}>
           <Pill tone="info">{rubricLabel(material.rubricId)}</Pill>
-          {isNews && (
-            <span style={{ fontSize: 14, color: 'var(--color-text-secondary)' }}>
-              {formatDate(material.publishDate)}
-            </span>
-          )}
+          <span style={{ fontSize: 14, color: 'var(--color-text-secondary)' }}>
+            {isNews ? formatDate(material.publishDate) : `Обновлено ${formatDate(material.updatedDate)}`}
+          </span>
         </div>
 
         {material.subtitle && (
@@ -88,16 +81,15 @@ export function CardScreen({ type }: CardScreenProps) {
           </p>
         )}
 
-        <MaterialBody blocks={material.body} />
+        {/* Оглавление-якоря — только для статей и только если heading ≥ 3 */}
+        {!isNews && <TableOfContents blocks={material.body} />}
 
-        <p style={{ marginTop: 28, fontSize: 14, color: 'var(--color-text-muted)' }}>
-          Обновлено: {formatDate(material.updatedDate)}
-        </p>
+        <MaterialBody blocks={material.body} />
       </div>
 
-      {/* Полноширинные промо + связанные материалы */}
+      {/* Полноширинные промо + связанные материалы (два именованных блока) */}
       <PromoBanner variant="address" />
-      <RelatedMaterials ids={material.relatedIds} />
+      <RelatedMaterials material={material} />
     </PageShell>
   );
 }

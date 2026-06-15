@@ -5,14 +5,26 @@ import { notImplemented } from '../../lib/toast';
 
 const base = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 
-const NAV: { label: string; path: string; match: string }[] = [
-  { label: 'Новости', path: '/news', match: '/news' },
-  { label: 'Статьи', path: '/articles', match: '/articles' },
+const NAV: { label: string; path: string; section: 'news' | 'articles' }[] = [
+  { label: 'Новости', path: '/news', section: 'news' },
+  { label: 'Статьи', path: '/articles', section: 'articles' },
 ];
+
+/** Активный раздел по типу открытого материала:
+ *  /articles и /articles/:slug → «Статьи»; /news и /news/:slug → «Новости».
+ *  Точное сопоставление по первому сегменту пути (не startsWith — чтобы тип
+ *  открытой карточки определял активный пункт меню). */
+function activeSection(pathname: string): 'news' | 'articles' | null {
+  const seg = pathname.split('/').filter(Boolean)[0];
+  if (seg === 'articles') return 'articles';
+  if (seg === 'news') return 'news';
+  return null;
+}
 
 export function AppHeader() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const current = activeSection(pathname);
   return (
     <header
       style={{
@@ -51,7 +63,7 @@ export function AppHeader() {
           aria-label="Разделы контента"
         >
           {NAV.map((item) => {
-            const active = pathname.startsWith(item.match);
+            const active = current === item.section;
             return (
               <button
                 key={item.path}

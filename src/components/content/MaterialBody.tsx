@@ -2,6 +2,7 @@ import React from 'react';
 import { InfoBlock } from '../ui/InfoBlock';
 import { PromoBanner } from './PromoBanner';
 import { notImplemented } from '../../lib/toast';
+import { headingAnchorId } from '../../lib/format';
 import type { BodyBlock } from '../../lib/types';
 
 export interface MaterialBodyProps {
@@ -17,6 +18,7 @@ export function MaterialBody({ blocks }: MaterialBodyProps) {
             return (
               <h2
                 key={i}
+                id={headingAnchorId(b.text, i)}
                 style={{
                   margin: '12px 0 0',
                   fontSize: 28,
@@ -24,6 +26,7 @@ export function MaterialBody({ blocks }: MaterialBodyProps) {
                   letterSpacing: '-1px',
                   fontWeight: 500,
                   color: 'var(--color-text-primary)',
+                  scrollMarginTop: 24,
                 }}
               >
                 {b.text}
