@@ -57,18 +57,34 @@ async function main() {
     await page.getByRole('heading', { level: 1, name: 'Новости' }).isVisible(),
     '01.1 — заголовок «Новости» виден'
   );
-  const cardsCount = await page.locator('.content-card').count();
-  await expect(cardsCount === 6, '01.2 — показано 6 карточек (PAGE_SIZE)', `got ${cardsCount}`);
-  // Новости — плоская лента: карточка показывает дату публикации.
-  const firstNewsCardText = await page.locator('.content-card').first().innerText();
+  // Медийный паттерн: ровно одна ведущая новость (featured) + лента строк (а не сетка карточек).
+  const featuredCount = await page.locator('a.featured-news').count();
+  await expect(featuredCount === 1, '01.2 — ведущая новость (featured) одна', `got ${featuredCount}`);
+  // Новости НЕ рендерятся как сетка карточек-плиток (.content-card) — это статьи.
   await expect(
-    /\d{1,2}\s+(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)\s+202\d/.test(firstNewsCardText),
-    '01.3 — карточка новости показывает дату публикации'
+    (await page.locator('.content-card').count()) === 0,
+    '01.3 — на /news нет карточек-плиток .content-card (только лид + строки)'
   );
-  // Карточка-превью — ссылка <a href> (a11y), не <button>.
+  // Лента заголовков: первая порция строк (PAGE_SIZE из остатка после ведущей).
+  const rowsCount = await page.locator('a.news-row').count();
+  await expect(rowsCount === 6, '01.4 — лента показала 6 строк (PAGE_SIZE)', `got ${rowsCount}`);
+  // Ведущая новость показывает дату публикации (month-word).
+  const featuredText = await page.locator('a.featured-news').first().innerText();
   await expect(
-    (await page.locator('a.content-card').count()) === cardsCount,
-    '01.4 — карточки-превью являются ссылками <a href>'
+    /\d{1,2}\s+(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)\s+202\d/.test(featuredText),
+    '01.5 — ведущая новость показывает дату публикации'
+  );
+  // Строка ленты тоже несёт дату сверху.
+  const firstRowText = await page.locator('a.news-row').first().innerText();
+  await expect(
+    /\d{1,2}\s+(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)\s+202\d/.test(firstRowText),
+    '01.6 — строка ленты показывает дату публикации'
+  );
+  // Featured и строки — ссылки <a href> (a11y).
+  await expect(
+    (await page.locator('a.featured-news[href^="#/news/"]').count()) === 1 &&
+      (await page.locator('a.news-row[href^="#/news/"]').count()) === rowsCount,
+    '01.7 — ведущая и строки являются ссылками <a href> на карточку'
   );
 
   // ─── 2. NoticeBanner виден и закрывается ────────────────────────────
@@ -81,21 +97,30 @@ async function main() {
     '02.2 — NoticeBanner закрылся'
   );
 
-  // ─── 3. «Показать ещё» подгружает ───────────────────────────────────
+  // ─── 3. «Показать ещё» подгружает строки ленты ──────────────────────
   await page.getByRole('button', { name: /Показать ещё/ }).click();
   await page.waitForTimeout(700);
-  const afterMore = await page.locator('.content-card').count();
-  await expect(afterMore > cardsCount, '03.1 — «Показать ещё» подгрузил карточки', `now ${afterMore}`);
+  const afterMore = await page.locator('a.news-row').count();
+  await expect(afterMore > rowsCount, '03.1 — «Показать ещё» подгрузил строки ленты', `now ${afterMore}`);
 
-  // ─── 4. Фильтр по рубрике (чипы имеют aria-pressed) ─────────────────
+  // ─── 4. Фильтр по рубрике скрывает ведущую, показывает только ленту ──
   await page.locator('button[aria-pressed]', { hasText: 'Капремонт' }).click();
   await page.waitForTimeout(200);
-  const filtered = await page.locator('.content-card').count();
-  await expect(filtered > 0 && filtered < afterMore, '04.1 — фильтр по рубрике сузил список', `now ${filtered}`);
+  // При активном фильтре ведущая новость скрыта.
+  await expect(
+    (await page.locator('a.featured-news').count()) === 0,
+    '04.1 — при активном фильтре ведущая новость скрыта'
+  );
+  const filtered = await page.locator('a.news-row').count();
+  await expect(filtered > 0 && filtered < afterMore, '04.2 — фильтр по рубрике сузил ленту', `now ${filtered}`);
   await shot(page, '02-news-filtered');
   // вернуть «Все»
   await page.locator('button[aria-pressed]', { hasText: 'Все' }).click();
   await page.waitForTimeout(150);
+  await expect(
+    (await page.locator('a.featured-news').count()) === 1,
+    '04.3 — после сброса фильтра ведущая новость снова видна'
+  );
 
   // ─── 5. Поиск → empty при 0 ─────────────────────────────────────────
   await page.getByRole('searchbox').first().fill('квантовая телепортация');
@@ -110,12 +135,13 @@ async function main() {
   await page.getByRole('button', { name: 'Сбросить фильтры' }).click();
   await page.waitForTimeout(150);
   await expect(
-    (await page.locator('.content-card').count()) > 0,
-    '05.2 — сброс фильтров вернул карточки'
+    (await page.locator('a.featured-news').count()) === 1 &&
+      (await page.locator('a.news-row').count()) > 0,
+    '05.2 — сброс фильтров вернул ведущую новость и ленту'
   );
 
-  // ─── 6. Клик карточки → карточка новости ────────────────────────────
-  await page.locator('.content-card').first().click();
+  // ─── 6. Клик ведущей новости → карточка новости ─────────────────────
+  await page.locator('a.featured-news').first().click();
   await page.waitForTimeout(300);
   await expect(
     (await page.getByText('Хлебные крошки', { exact: false }).count()) >= 0,
@@ -236,8 +262,9 @@ async function main() {
   await page.getByRole('button', { name: 'Обновить' }).click();
   await page.waitForTimeout(200);
   await expect(
-    (await page.locator('.content-card').count()) > 0,
-    '12.2 — «Обновить» показывает список'
+    (await page.locator('a.featured-news').count()) === 1 ||
+      (await page.locator('a.news-row').count()) > 0,
+    '12.2 — «Обновить» показывает новостную ленту'
   );
 
   // ─── 13. 404 карточка ───────────────────────────────────────────────
@@ -372,8 +399,13 @@ async function main() {
     await page.getByRole('heading', { level: 1, name: 'Новости' }).isVisible(),
     '20.3 — открылся список Новостей'
   );
-  const newsKapCards = await page.locator('.content-card').count();
-  await expect(newsKapCards > 0, '20.4 — на /news?rubric=kapremont есть отфильтрованные карточки', `cards=${newsKapCards}`);
+  // Рубрика активна → ведущая скрыта, новости показаны лентой строк.
+  await expect(
+    (await page.locator('a.featured-news').count()) === 0,
+    '20.4 — на /news?rubric=kapremont ведущая скрыта (активна рубрика)'
+  );
+  const newsKapRows = await page.locator('a.news-row').count();
+  await expect(newsKapRows > 0, '20.5 — на /news?rubric=kapremont есть отфильтрованные строки', `rows=${newsKapRows}`);
   await shot(page, '07-cross-hint');
 
   // ─── 21. Обратная кросс-ссылка /news → /articles?rubric ────────────

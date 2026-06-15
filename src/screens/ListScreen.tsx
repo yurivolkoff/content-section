@@ -5,6 +5,8 @@ import { FilterChip } from '../components/ui/FilterChip';
 import { Button } from '../components/ui/Button';
 import { Icon } from '../components/ui/Icon';
 import { ContentCard } from '../components/content/ContentCard';
+import { FeaturedNews } from '../components/content/FeaturedNews';
+import { NewsList } from '../components/content/NewsList';
 import { Pagination } from '../components/content/Pagination';
 import { NoticeBanner } from '../components/content/NoticeBanner';
 import { SearchField } from '../components/content/SearchField';
@@ -113,7 +115,13 @@ export function ListScreen({ type, title, searchPlaceholder }: ListScreenProps) 
   const isEmpty = totalFiltered === 0;
   const filterActive = Boolean(activeRubric) || query.trim().length > 0;
 
-  const visible = filtered.slice(0, page * PAGE_SIZE);
+  // Новости — медийный паттерн (наследован с Главной н/а):
+  // без фильтра — ведущая новость (самая свежая) + лента заголовков из остальных;
+  // при активном фильтре/поиске — ведущую скрываем, показываем только ленту.
+  const showFeatured = !isArticles && !filterActive && filtered.length > 0;
+  const featured = showFeatured ? filtered[0] : null;
+  const rows = showFeatured ? filtered.slice(1) : filtered;
+  const visibleRows = rows.slice(0, page * PAGE_SIZE);
 
   // Кросс-подсказка на empty: тот же запрос в другом разделе (по тексту).
   const other = OTHER[type];
@@ -267,20 +275,24 @@ export function ListScreen({ type, title, searchPlaceholder }: ListScreenProps) 
         </>
       ) : (
         <>
-          {/* Новости — плоская лента по дате */}
-          <div className="content-grid">
-            {visible.map((m) => (
-              <ContentCard
-                key={m.id}
-                material={m}
-                href={materialHref(m)}
-                onClick={(e) => go(e, m)}
-              />
-            ))}
-            {loadState === 'loading' &&
-              Array.from({ length: 3 }).map((_, i) => <CardSkeleton key={`sk-${i}`} />)}
-          </div>
-          <Pagination shown={visible.length} total={filtered.length} onMore={handleMore} />
+          {/* Новости — медийный паттерн: ведущая новость + лента заголовков.
+              При активном фильтре/поиске ведущая скрыта (показываем только ленту). */}
+          {featured && (
+            <FeaturedNews
+              material={featured}
+              href={materialHref(featured)}
+              onClick={(e) => go(e, featured)}
+            />
+          )}
+          <NewsList items={visibleRows} onItemClick={go} />
+          {loadState === 'loading' && (
+            <div className="news-list" aria-hidden>
+              {Array.from({ length: 3 }).map((_, i) => (
+                <RowSkeleton key={`sk-${i}`} />
+              ))}
+            </div>
+          )}
+          <Pagination shown={visibleRows.length} total={rows.length} onMore={handleMore} />
           {showCrossRubricLink && (
             <CrossRubricLink text={crossRubricText} onClick={goOtherRubric} />
           )}
@@ -446,24 +458,12 @@ function StateIllustration({
   );
 }
 
-function CardSkeleton() {
+/** Скелетон строки новостной ленты (дата + заголовок). */
+function RowSkeleton() {
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        background: 'var(--color-background-surface)',
-        border: '1px solid var(--color-border-subtle)',
-        borderRadius: 16,
-        overflow: 'hidden',
-      }}
-    >
-      <span className="skeleton" style={{ height: 160, borderRadius: 0 }} />
-      <span style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 20 }}>
-        <span className="skeleton" style={{ width: 96, height: 16 }} />
-        <span className="skeleton" style={{ width: '100%', height: 22 }} />
-        <span className="skeleton" style={{ width: '70%', height: 22 }} />
-      </span>
-    </div>
+    <span className="news-row" style={{ pointerEvents: 'none' }}>
+      <span className="skeleton" style={{ width: 96, height: 16 }} />
+      <span className="skeleton" style={{ width: '85%', height: 22, marginTop: 8 }} />
+    </span>
   );
 }
