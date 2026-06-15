@@ -15,7 +15,8 @@ export function NoticeBanner({ text, onDismiss }: NoticeBannerProps) {
         alignItems: 'flex-start',
         gap: 12,
         background: 'var(--color-accent-50)',
-        border: '1px solid var(--color-accent-200)',
+        /* Несущий бордер ≥3:1 (accent-300) — баннер читается как контейнер. */
+        border: '1px solid var(--color-accent-300)',
         borderRadius: 12,
         padding: '14px 16px',
         marginBottom: 24,

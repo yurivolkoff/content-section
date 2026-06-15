@@ -83,7 +83,7 @@ export function Footer() {
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            color: 'var(--color-text-muted)',
+            color: 'var(--color-text-secondary)',
             fontSize: 12,
             flexWrap: 'wrap',
             gap: 12,

@@ -11,7 +11,7 @@ export interface MaterialBodyProps {
 
 export function MaterialBody({ blocks }: MaterialBodyProps) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <div className="material-body">
       {blocks.map((b, i) => {
         switch (b.kind) {
           case 'heading':
@@ -19,67 +19,23 @@ export function MaterialBody({ blocks }: MaterialBodyProps) {
               <h2
                 key={i}
                 id={headingAnchorId(b.text, i)}
-                style={{
-                  margin: '12px 0 0',
-                  fontSize: 28,
-                  lineHeight: '36px',
-                  letterSpacing: '-1px',
-                  fontWeight: 500,
-                  color: 'var(--color-text-primary)',
-                  scrollMarginTop: 24,
-                }}
+                className="type-h4 material-body__h2"
               >
                 {b.text}
               </h2>
             );
           case 'paragraph':
             return (
-              <p
-                key={i}
-                style={{
-                  margin: 0,
-                  fontSize: 16,
-                  lineHeight: '24px',
-                  color: 'var(--color-text-primary)',
-                }}
-              >
+              <p key={i} className="material-body__p">
                 {b.text}
               </p>
             );
           case 'list':
             return (
-              <ul
-                key={i}
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 10,
-                  paddingLeft: 0,
-                }}
-              >
+              <ul key={i} className="material-body__list">
                 {b.items.map((it, j) => (
-                  <li
-                    key={j}
-                    style={{
-                      position: 'relative',
-                      paddingLeft: 24,
-                      fontSize: 16,
-                      lineHeight: '24px',
-                      color: 'var(--color-text-primary)',
-                    }}
-                  >
-                    <span
-                      aria-hidden
-                      style={{
-                        position: 'absolute',
-                        left: 6,
-                        top: 9,
-                        width: 6,
-                        height: 6,
-                        borderRadius: '50%',
-                        background: 'var(--color-action-primary)',
-                      }}
-                    />
+                  <li key={j} className="material-body__li">
+                    <span aria-hidden className="material-body__bullet" />
                     {it}
                   </li>
                 ))}
@@ -89,7 +45,7 @@ export function MaterialBody({ blocks }: MaterialBodyProps) {
             return <InfoBlock key={i}>{b.text}</InfoBlock>;
           case 'link':
             return (
-              <p key={i} style={{ margin: 0, fontSize: 16, lineHeight: '24px' }}>
+              <p key={i} className="material-body__p">
                 {b.text}{' '}
                 <button type="button" className="body-link" onClick={notImplemented}>
                   {b.label}

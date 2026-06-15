@@ -7,39 +7,36 @@ export interface NewsRowProps {
   /** Hash-маршрут карточки (#/news/slug). */
   href: string;
   onClick: (e: React.MouseEvent) => void;
+  /** Лид-строка (первый элемент первой группы): крупный заголовок + лид 2 строки. */
+  lead?: boolean;
 }
 
 /**
- * Компактная строка новостной ленты (наследует паттерн «дата + заголовок» с Главной н/а):
- * дата сверху (Caption, вторичный цвет) + заголовок-ссылка под ней. Без иллюстрации и без
- * рубрики-Pill — как на Главной. Разделители-линии между строками — на уровне `.news-list`.
+ * Строка новостной ленты. A11y-паттерн: ссылка стоит НА ЗАГОЛОВКЕ + псевдо-оверлей
+ * `::after` делает кликабельной всю строку (не оборачиваем весь контент в <a>).
+ * Дата — Caption, вторичный цвет; заголовок — ссылка; лид — приглушённый текст.
+ *
+ * Вариант `lead` — заголовок Headline 3, лид в 2 строки (свежий элемент периода).
+ * Обычный — заголовок Subtitle 1, лид в 1 строку.
  */
-export function NewsRow({ material, href, onClick }: NewsRowProps) {
+export function NewsRow({ material, href, onClick, lead = false }: NewsRowProps) {
   return (
-    <a href={href} onClick={onClick} className="news-row">
-      {/* Дата — Caption 12 (12/16), вторичный цвет (контраст ≥ 4.5:1). */}
-      <span
-        style={{
-          fontSize: 12,
-          lineHeight: '16px',
-          color: 'var(--color-text-secondary)',
-        }}
-      >
-        {formatDate(material.publishDate)}
-      </span>
+    <div className={`news-row${lead ? ' news-row--lead' : ''}`}>
+      <span className="news-row__date type-caption">{formatDate(material.publishDate)}</span>
 
-      {/* Заголовок-ссылка — Subtitle 1 (20/24/500). */}
-      <span
-        className="news-row__title"
-        style={{
-          fontSize: 20,
-          lineHeight: '24px',
-          fontWeight: 500,
-          color: 'var(--color-text-primary)',
-        }}
+      <a
+        href={href}
+        onClick={onClick}
+        className={`news-row__title ${lead ? 'type-h3' : 'type-subtitle-1'} news-row__overlay-anchor`}
       >
         {material.cardTitle}
-      </span>
-    </a>
+      </a>
+
+      {material.subtitle && (
+        <span className={`news-row__lead ${lead ? 'news-row__lead--2' : 'news-row__lead--1'}`}>
+          {material.subtitle}
+        </span>
+      )}
+    </div>
   );
 }

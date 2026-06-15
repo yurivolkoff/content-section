@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ContentCard } from './ContentCard';
+import { ArticleCard } from './ArticleCard';
 import { relatedByType, materialPath, materialHref } from '../../lib/seed';
 import type { Material, MaterialType } from '../../lib/types';
 
@@ -45,22 +45,11 @@ export function RelatedMaterials({ material }: RelatedMaterialsProps) {
 function RelatedBlock({ title, items }: { title: string; items: Material[] }) {
   const navigate = useNavigate();
   return (
-    <section style={{ marginTop: 48 }}>
-      <h2
-        style={{
-          margin: '0 0 20px',
-          fontSize: 28,
-          lineHeight: '36px',
-          letterSpacing: '-1px',
-          fontWeight: 500,
-          color: 'var(--color-text-primary)',
-        }}
-      >
-        {title}
-      </h2>
+    <section className="related-block">
+      <h2 className="type-h4 related-block__title">{title}</h2>
       <div className="content-grid">
         {items.map((m) => (
-          <ContentCard
+          <ArticleCard
             key={m.id}
             material={m}
             href={materialHref(m)}

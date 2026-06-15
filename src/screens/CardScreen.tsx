@@ -8,15 +8,20 @@ import { Pill } from '../components/ui/Pill';
 import { Icon } from '../components/ui/Icon';
 import { MaterialBody } from '../components/content/MaterialBody';
 import { TableOfContents } from '../components/content/TableOfContents';
-import { PromoBanner } from '../components/content/PromoBanner';
+import { ActionCta } from '../components/content/ActionCta';
+import { NewsGuideBridge } from '../components/content/NewsGuideBridge';
 import { RelatedMaterials } from '../components/content/RelatedMaterials';
-import { getMaterial, rubricLabel } from '../lib/seed';
+import { getMaterial, getById, rubricLabel } from '../lib/seed';
 import { formatDate } from '../lib/format';
 import { notImplemented } from '../lib/toast';
-import type { MaterialType } from '../lib/types';
+import type { BodyBlock, MaterialType } from '../lib/types';
 
 export interface CardScreenProps {
   type: MaterialType;
+}
+
+function headingCount(blocks: BodyBlock[]): number {
+  return blocks.filter((b) => b.kind === 'heading').length;
 }
 
 export function CardScreen({ type }: CardScreenProps) {
@@ -32,63 +37,66 @@ export function CardScreen({ type }: CardScreenProps) {
   }
 
   const isNews = type === 'news';
+  const hasToc = !isNews && headingCount(material.body) >= 3;
+  const guide = isNews && material.guideId ? getById(material.guideId) : undefined;
 
   return (
     <PageShell>
-      <div className="container container--reading" style={{ padding: 0 }}>
-        <Breadcrumbs
-          items={[
-            { label: 'Главная', onClick: notImplemented },
-            { label: sectionLabel, onClick: () => navigate(sectionPath) },
-            { label: material.cardTitle },
-          ]}
-        />
-        <BackLink onClick={() => navigate(sectionPath)} label={`Назад к разделу «${sectionLabel}»`} />
-
-        <h1
-          style={{
-            margin: '16px 0 12px',
-            fontSize: 40,
-            lineHeight: '44px',
-            letterSpacing: '-1px',
-            fontWeight: 500,
-            color: 'var(--color-text-primary)',
-          }}
-        >
-          {material.h1}
-        </h1>
-
-        {/* Мета: рубрика (Pill) + дата.
-            Новость — дата публикации. Статья — «Обновлено {дата}» (без даты публикации).
-            Контраст мета-текста ≥ 4.5:1: text-secondary (#5E6984 на белом ≈ 5.3:1). */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24, flexWrap: 'wrap' }}>
-          <Pill tone="info">{rubricLabel(material.rubricId)}</Pill>
-          <span style={{ fontSize: 14, color: 'var(--color-text-secondary)' }}>
-            {isNews ? formatDate(material.publishDate) : `Обновлено ${formatDate(material.updatedDate)}`}
-          </span>
-        </div>
-
-        {material.subtitle && (
-          <p
-            style={{
-              margin: '0 0 28px',
-              fontSize: 20,
-              lineHeight: '28px',
-              color: 'var(--color-text-secondary)',
-            }}
-          >
-            {material.subtitle}
-          </p>
+      {/* Grid-режим (240px + тело) включается только при наличии ToC. Без ToC —
+          одноколоночный поток в узком container--reading (≤760px), иначе тело
+          зажималось бы в 240px-трек (баг новости/короткой статьи). */}
+      <div
+        className={`container container--reading reading-shell${hasToc ? ' reading-shell--toc' : ''}`}
+        style={{ padding: 0 }}
+      >
+        {/* Липкий левый рейл-ToC (только статья, ≥3 заголовка, широкий экран). */}
+        {hasToc && (
+          <aside className="reading-rail">
+            <TableOfContents blocks={material.body} variant="rail" />
+          </aside>
         )}
 
-        {/* Оглавление-якоря — только для статей и только если heading ≥ 3 */}
-        {!isNews && <TableOfContents blocks={material.body} />}
+        <div className="reading-main">
+          <Breadcrumbs
+            items={[
+              { label: 'Главная', onClick: notImplemented },
+              { label: sectionLabel, onClick: () => navigate(sectionPath) },
+              { label: material.cardTitle },
+            ]}
+          />
+          <BackLink onClick={() => navigate(sectionPath)} label={`Назад к разделу «${sectionLabel}»`} />
 
-        <MaterialBody blocks={material.body} />
+          <h1 className="type-h2 reading__h1">{material.h1}</h1>
+
+          {/* Мета: рубрика (Pill) + дата. Новость — дата публикации; статья — «Обновлено».
+              Контраст мета-текста ≥ 4.5:1 — text-secondary. */}
+          <div className="reading__meta">
+            <Pill tone="info">{rubricLabel(material.rubricId)}</Pill>
+            <span className="reading__meta-date">
+              {isNews ? formatDate(material.publishDate) : `Обновлено ${formatDate(material.updatedDate)}`}
+            </span>
+          </div>
+
+          {material.subtitle && <p className="reading__lead">{material.subtitle}</p>}
+
+          {/* ToC в теле — только на узком экране (рейл скрыт CSS-медиа). */}
+          {hasToc && (
+            <div className="reading-toc-inline">
+              <TableOfContents blocks={material.body} variant="inline" />
+            </div>
+          )}
+
+          <MaterialBody blocks={material.body} />
+
+          {/* Единственная точка выхода на странице чтения: мост в гайд (новость)
+              или контекстная кнопка на сервис (статья). Генерик-промо убрано —
+              чтобы не конкурировало с контекстным выходом. */}
+          {isNews && guide && <NewsGuideBridge guide={guide} />}
+          {!isNews && material.actionCta && <ActionCta cta={material.actionCta} />}
+        </div>
       </div>
 
-      {/* Полноширинные промо + связанные материалы (два именованных блока) */}
-      <PromoBanner variant="address" />
+      {/* Именованные related-блоки («Статьи по теме» и т.п.) — навигация, не промо. */}
       <RelatedMaterials material={material} />
     </PageShell>
   );
@@ -106,24 +114,10 @@ function NotFound({
   const navigate = useNavigate();
   return (
     <PageShell>
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          textAlign: 'center',
-          gap: 16,
-          padding: '96px 24px',
-          background: 'var(--color-background-surface)',
-          border: '1px solid var(--color-border-subtle)',
-          borderRadius: 16,
-        }}
-      >
+      <div className="state-block state-block--tall">
         <Icon name="24-status-information" size={48} style={{ color: 'var(--color-text-muted)' }} />
-        <h1 style={{ margin: 0, fontSize: 28, lineHeight: '36px', letterSpacing: '-1px', fontWeight: 500 }}>
-          Материал не найден
-        </h1>
-        <p style={{ margin: 0, fontSize: 16, color: 'var(--color-text-secondary)', maxWidth: 420 }}>
+        <h1 className="type-h4 state-block__title">Материал не найден</h1>
+        <p className="state-block__text" style={{ maxWidth: 420 }}>
           Возможно, материал удалили или ссылка неверная. Вернитесь к списку и выберите другой.
         </p>
         <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>

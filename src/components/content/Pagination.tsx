@@ -28,7 +28,7 @@ export function Pagination({ shown, total, onMore }: PaginationProps) {
           <Icon name="24-navigation-chevron-down" size={20} />
         </Button>
       )}
-      <span style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>
+      <span style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
         Показано {shown} из {total}
       </span>
     </div>

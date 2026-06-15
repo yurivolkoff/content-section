@@ -193,3 +193,96 @@
 **Скриншоты пересняты** (`test-output/`): `01-news-list` (ведущая + лента строк — ключевой), `02-news-filtered` (лента строк по рубрике, без ведущей), `04-news-card` (без изменений), `05-articles-list` (каталог — не изменился), `07-cross-hint`.
 
 **НЕ деплоено** — по требованию задачи (деплоит заказчик после ре-ревью).
+
+---
+
+# Iteration 5 — UXUI-переработка от потребностей (P0 + P1)
+
+Дата: 2026-06-16. TODAY прототипа сдвинут на `2026-06-16`.
+Спеки (авторитет): `docs/uxui/ux-analysis.md` + `docs/uxui/ui-design.md`. Реализованы блоки P0 и P1; P2 (дорожная карта) не трогали.
+
+## Что сделано
+
+### P0 — ядро
+1. **Новости — датированная лента с период-группировкой** (`NewsFeed` НОВЫЙ). Под-заголовки периодов вычисляются от `publishDate` относительно TODAY: «На этой неделе» (≤7 дней), «Ранее в июне» (текущий месяц, старше), «Май» (прошлые месяцы). 1 колонка (чистая хронология). Первый элемент первой группы — лид-строка (`NewsRow lead`: дата Caption + заголовок H3 + лид 2 строки); остальные — компактные строки (дата Caption secondary + заголовок Subtitle 1 ссылка + лид Text 14 1 строка) с разделителями. Авто-герой `FeaturedNews[0]` **удалён** (компонент `FeaturedNews.tsx` удалён). Pinned-новость (`n5`) выносится отдельной лид-группой «Закреплено» вверх, независимо от периода (только без фильтра). Градиент-превью в новостях нет.
+2. **Статьи — витрина-хаб.** Сверху `PriorityStrip` НОВЫЙ («Популярные статьи», 4 материала с `priority`, акцент accent-50). Ниже секции по рубрикам; заголовок секции = ссылка-хаб «{Рубрика} · {N} {материал…} →» → `/articles?rubric=…` (`RubricHubHeading` в ListScreen, плюрализация). `ArticleCard` НОВЫЙ — текст-форвард, без градиент-превью: моно-иконка темы 24 + заголовок Subtitle 1 + лид Text 14 (2 строки, line-clamp) + мета (рубрика Pill + «Обновлено {дата}»). `ContentCard` переписан в текст-форвард (related-блоки) — градиент убран.
+3. **Контент → действие.** `ActionCta` НОВЫЙ — контекстная кнопка на сервис (toast notImplemented), у статей a2/a3/a5/a9 (`actionCta` в данных). Inline `app-promo` убран из тела a1/n1 — в теле максимум один промо (остался именованный page-level «Узнайте всё о доме»). `NewsGuideBridge` НОВЫЙ — «Как это сделать: <гайд> →» в новости при `guideId` (n1→a3, n2→a2, n4→a5, n5→a9).
+4. **A11y.** Карточки/строки: ссылка на ЗАГОЛОВКЕ + псевдо-оверлей `::after` (контент не обёрнут в `<a>`). Рубрика-Pill вне оверлея (`pointer-events:none`, z-index выше). Контраст мета ≥4.5:1 (`--color-text-secondary` #5E6984). Иерархия H1→H2→H3 без пропусков. Focus-visible — глобальный токен. Ссылки понятны вне контекста.
+
+### P1
+5. **Чтение.** `TableOfContents` переписан: вариант `rail` (липкий левый рейл ≥1024px, grid 240px+1fr, подсветка текущей секции через IntersectionObserver `rootMargin -65%`) + вариант `inline` (в теле на узком). При ≥3 заголовках. Новость — без ToC (перевёрнутая пирамида).
+6. **Поиск.** `normalize()` («ё»→«е», регистр, пробелы) + `searchHaystack()` по телу (paragraph/heading/list) + заголовкам. `matchesQuery`/`countMatching`/`articlesGroupedByRubric`/`newsGroupedByPeriod` используют нормализованный поиск по телу. Пользовательский submit поиска сбрасывает активную рубрику (глобальный поиск по разделу). Кросс-подсказка на empty сохранена.
+7. **Состояния.** EmptyState разведён: `mode='search'` («По запросу ничего не нашли» / «Очистить поиск») vs `mode='filter'` («В этой рубрике пока пусто» / «Показать все»). Error — демо-триггер `?error`, помечен бейджем «демо-состояние».
+8. **Дисциплина токенов.** Захардкоженные `fontSize`/отступы вынесены в утилиты-классы `.type-h1/h2/h3/h4/subtitle-1/caption/overline` (на `var(--font-size-*)`/`var(--line-height-*)`) и компонентные классы в `global.css`. tokens.css не трогали.
+
+## Данные (`types.ts`, `seed.ts`)
+- `Material` + `priority?`, `pinned?`, `actionCta?:{label}`, `guideId?`; тип `ActionCta`.
+- `priority`: a1, a2, a3, a9 (4). `actionCta`: a3 «Передать показания», a9 «Оформить субсидию», a2 «Провести собрание», a5 «Застраховать квартиру». `guideId`: n1→a3, n2→a2, n4→a5, n5→a9. `pinned`: n5.
+- Новые хелперы: `normalize`, `searchHaystack`, `matchesQuery`, `priorityArticles`, `newsGroupedByPeriod` (период-группы + pinned).
+
+## Новые/изменённые файлы
+- НОВЫЕ компоненты: `NewsFeed.tsx`, `ArticleCard.tsx`, `PriorityStrip.tsx`, `ActionCta.tsx`, `NewsGuideBridge.tsx`.
+- УДАЛЕНЫ: `FeaturedNews.tsx`, `NewsList.tsx`.
+- Изменены: `NewsRow.tsx` (вариант lead + лид-текст + a11y-оверлей), `ContentCard.tsx` (текст-форвард), `TableOfContents.tsx` (rail/inline + IO), `MaterialBody.tsx` (H2 → токен-класс), `ListScreen.tsx` (полностью переписана ветка списка), `CardScreen.tsx` (sticky rail + ActionCta/guide-bridge), `SearchField`-submit (сброс рубрики), `seed.ts`, `types.ts`, `format.ts` (locale-safe parse + `formatDateShort`), `global.css` (≈400 строк утилит/компонентов итерации 5), `tests/e2e.mjs` (полностью переписан под новое).
+
+## Гейт Iteration 5
+
+| Проверка | Команда | Результат |
+|---|---|---|
+| Type-check | `npx tsc -b --force` | exit 0 |
+| Build | `npm run build` | exit 0 (`✓ built in 659ms`) |
+| E2E | `BASE_URL=http://127.0.0.1:5182 node tests/e2e.mjs` | 60/60 passed, exit 0 |
+| Console errors | (в e2e) | 0 |
+
+**Порт e2e:** 5182. Порты 5173–5181 заняты другими dev-серверами; vite сам ушёл на 5182, e2e запущен с `BASE_URL=http://127.0.0.1:5182`. Чужие серверы не трогали.
+
+**E2E переписан** под итерацию 5: период-группы новостей (01.3–01.4), лид-строка (01.5), отсутствие авто-героя (01.2), a11y-оверлей строк (01.8–01.9), PriorityStrip (08.2–08.3), секции-хабы статей (08.4–08.5), ArticleCard без превью (08.6–08.7), actionCta + toast (10.7–10.9), guide-bridge (07.1–07.3), sticky ToC + active (10.3–10.6), поиск по телу (12.1, 15.x) + нормализация «ё» (13.1), разведённые empty (05.1, 14.1), помеченный error (16.1–16.2), pinned-лид (через ленту). Сохранены: NoticeBanner, related-блоки, кросс-ссылки, 404, иллюстрации.
+Известный нюанс e2e: `page.goto` на тот же документ — hash-переход без reload (zustand-стейт сохраняется); добавлен хелпер `gotoFresh` (goto+reload) для чистого старта тест-блоков.
+
+**Скриншоты пересняты** (`test-output/`): `01-news-list` (лента + период-группы + «Закреплено»), `02-news-filtered`, `03-empty`, `04-news-card` (с мостом в гайд), `05-articles-list` (Популярные + рубрики-хабы, текст-карточки), `06-article-card` (sticky ToC + actionCta), `07-cross-hint`.
+
+**НЕ деплоено** — по требованию задачи.
+
+---
+
+## Iteration 5 — round 1 fixes (ревью 5 линз)
+
+Дата: 2026-06-16. Авторитет: `logs/09-review-fixes.md` (решения по развилкам приняты там). Реализованы все 🔴 и 🟡, плюс ⚪ по пути.
+
+### 🔴 Must
+1. **Баг лейаута карточки новости.** `.reading-shell` теперь даёт grid 240px+1fr только при ToC (модификатор `.reading-shell--toc`); без ToC — одноколоночный поток в `.container--reading` (≤760px). Тело новости больше не зажато в 240px-трек. Файлы: `CardScreen.tsx` (класс по `hasToc`), `global.css` (медиа-правила переведены на `.reading-shell--toc`).
+2. **Иерархия H1.** `.type-h1` перемапплен с `--font-size-h3` (32) на `--font-size-h2` (40/44 desktop). H1 списка = H1 карточки (`reading__h1` уже `type-h2`) = Headline 2. e2e 23.1: list=40, card=40. Файл: `global.css`.
+3. **Контраст.** Текстовые использования `--color-text-muted` (#6D7996, <4.5:1) → `--color-text-secondary` (#5E6984, 5.07): `.state-block__demo-tag` (global.css), Pagination «Показано N из M», Footer copyright. Иконки-фолбэки/декор-шевроны (48/16px) оставлены muted — не текст. Файлы: `global.css`, `Pagination.tsx`, `Footer.tsx`.
+
+### 🟡 Should
+4. **Один выход на экран чтения.** Генерик-`PromoBanner variant="address"` («Узнайте всё о доме») убран из `CardScreen` (удалён импорт+рендер). На странице чтения остаётся ровно один контекстный выход: `ActionCta` (статья) / `NewsGuideBridge` (новость). e2e 20.1–20.6. Файл: `CardScreen.tsx`.
+5. **Чистая хронология.** Снят демо-флаг `pinned` у n5 (способность pinned оставлена в типе/коде/NewsFeed). Лента без «Закреплено»-гиганта. Лид-строка первого элемента первой группы усилена: больше воздуха, дата accent-цветом+medium, лид primary 2 строки, нижний разделитель как у строк. Файлы: `seed.ts`, `global.css` (`.news-row--lead`).
+6. **Мера строки тела.** `.material-body` ограничена `max-width:680px` (≈66 знаков); `.reading__lead` тоже 680px. Файл: `global.css`.
+7. **Без моно-иконок рубрик на карточках статей.** Иконка убрана из `ArticleCard` (и из объединённого пути related). `rubricIcon` оставлен экспортом в seed (без импортёров). Файлы: `ArticleCard.tsx`, `global.css` (удалены `.article-card__top/__icon`).
+8. **Период-ярлыки обычным регистром.** Снят `text-transform:uppercase` у `.type-overline` (используется только периодами ленты); размер поднят до subtitle-1. e2e 24.1: textTransform=none. Файл: `global.css`.
+9. **ActionCta-заголовок конкретный.** Тип `ActionCta` + поле `heading?`; заголовок per-actionCta в seed («Передайте показания онлайн», «Оформите субсидию онлайн», «Проведите собрание онлайн», «Застрахуйте квартиру онлайн») с fallback-деривацией из `label`. Убрано «Сделайте это в приложении». e2e 21.1. Файлы: `types.ts`, `seed.ts`, `ActionCta.tsx`.
+10. **Empty-поиск безлично.** «По запросу ничего не нашли» → «По запросу ничего не найдено». Файл: `ListScreen.tsx` (+ e2e 05.1/14.1/15.1).
+11. **Навигация ссылками.** Рубрик-хабы, кросс-рубрик-ссылка, кросс-подсказка empty переведены с `<button onClick>` на `<a href="#/…" onClick>` (preventDefault+SPA-навигация). Корректная роль link. Файл: `ListScreen.tsx` (+ e2e 14.2/15.2/18.1 → role link).
+12. **Бордеры несущих контейнеров ≥3:1.** `action-cta`, `guide-bridge`, `article-card--emphasis` переведены с accent-200 на accent-300 (#AEBDFB). Файл: `global.css`.
+13. **Дедуп.** `articlesGroupedByRubric(..., excludeIds)` исключает из секций рубрик материалы, показанные в «Популярных». e2e 22.1: дублей=0. Файлы: `seed.ts`, `ListScreen.tsx`.
+
+### ⚪ Nice (сделано по пути)
+14. Лид-абзац статьи (`.reading__lead`) → `--color-text-primary`.
+15. Inline-хардкод размеров вынесен в классы: `MaterialBody` (`.material-body__p/__list/__li/__bullet`), `RelatedMaterials` (`.related-block/__title`, `type-h4`). NoticeBanner оставлен inline (несущий бордер уже accent-200 на accent-50 — но это P2-нюанс; явно в спеке п.12 названы action-cta/guide-bridge, они исправлены).
+16. `.article-card__meta` → `margin-top:auto` (выравнивание меты по низу в сетке).
+17. `ContentCard` объединён с `ArticleCard` (ArticleCard сам выбирает мету по `material.type`: новость→дата публикации, статья→«Обновлено»). `ContentCard.tsx` удалён; `RelatedMaterials` использует `ArticleCard`. Удалён мёртвый `.content-card` CSS.
+
+### Гейт round 1
+
+| Проверка | Команда | Результат |
+|---|---|---|
+| Type-check | `npx tsc -b` | exit 0 |
+| Build | `npm run build` | exit 0 (`✓ built in 686ms`) |
+| E2E | `BASE_URL=http://127.0.0.1:5182 node tests/e2e.mjs` | **69/69 passed**, exit 0 |
+| Console errors | (в e2e) | 0 |
+
+**Порт e2e:** 5182 (5173–5181 заняты; vite сам ушёл на 5182, e2e через `BASE_URL`). E2E расширен: тесты 20.1–24.1 (один выход в чтении, одноколоночная новость / двухколоночная статья, конкретный actionCta-заголовок, дедуп, иерархия H1, период-ярлыки без КАПСА); 14.2/15.2/18.1 переведены на role `link`; empty-текст обновлён. Тест 20 (promo-house) заменён на проверку отсутствия генерик-промо.
+
+**Скриншоты пересняты** (`test-output/`): `01-news-list` (лента без гиганта-пина, лёгкий лид), `02-news-filtered`, `03-empty`, `04-news-card` (одноколоночная, не зажата), `05-articles-list` (без иконок-дублей, дедуп), `06-article-card` (узкая мера, без генерик-промо, конкретный CTA), `07-cross-hint`.
+
+**НЕ деплоено** — по требованию задачи.

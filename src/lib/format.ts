@@ -5,10 +5,17 @@ const MONTHS_GENITIVE = [
   'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря',
 ];
 
-/** Дата в формате «8 июня 2026» (месяц словом, без «г.»). */
+/** Дата в формате «16 июня 2026» (месяц словом, без «г.»).
+ *  Парсим как локальную полночь, чтобы не было сдвига дня из-за UTC. */
 export function formatDate(iso: string): string {
-  const d = new Date(iso);
+  const d = new Date(`${iso}T00:00:00`);
   return `${d.getDate()} ${MONTHS_GENITIVE[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+/** Короткая дата «16 июня» (без года) — для компактных строк ленты. */
+export function formatDateShort(iso: string): string {
+  const d = new Date(`${iso}T00:00:00`);
+  return `${d.getDate()} ${MONTHS_GENITIVE[d.getMonth()]}`;
 }
 
 /**

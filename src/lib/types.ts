@@ -21,6 +21,15 @@ export type BodyBlock =
   | { kind: 'link'; text: string; label: string }
   | { kind: 'app-promo' };
 
+/** Контекстная кнопка-выход на сервис («точка выхода» статьи). */
+export interface ActionCta {
+  /** Текст кнопки — глагол в инфинитиве («Передать показания»). */
+  label: string;
+  /** Заголовок-призыв от действия («Передайте показания онлайн»). Конкретный,
+   *  без местоимений-пустышек. Если не задан — выводится из label. */
+  heading?: string;
+}
+
 export interface Material {
   id: string;
   slug: string;
@@ -43,6 +52,14 @@ export interface Material {
   previewPlaceholder: PreviewVariant;
   /** id связанных материалов («Материалы по теме»). */
   relatedIds: string[];
+  /** Статья выводится в блоке «Популярные статьи» (витрина-хаб). */
+  priority?: boolean;
+  /** Новость выносится лид-строкой вверх ленты независимо от периода. */
+  pinned?: boolean;
+  /** Контекстная кнопка-выход на сервис (вместо generic-промо). */
+  actionCta?: ActionCta;
+  /** id статьи-гайда для моста «Как это сделать: …» в новости. */
+  guideId?: string;
 }
 
 /** Палитра плейсхолдер-превью карточек (без реальных картинок). */

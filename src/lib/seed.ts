@@ -1,8 +1,9 @@
 import type { Material, MaterialType, Notice, Rubric, PreviewVariant } from './types';
 
 /** Фиксированная «текущая» дата прототипа (ISO). Используется для проверки
- *  периода показа баннеров и любых date-gated состояний. */
-export const TODAY = '2026-06-15';
+ *  периода показа баннеров, период-группировки новостной ленты и любых
+ *  date-gated состояний. */
+export const TODAY = '2026-06-16';
 
 /* ─── Рубрики (6) ─────────────────────────────────────────────────────── */
 export const rubrics: Rubric[] = [
@@ -32,7 +33,6 @@ const h = (text: string) => ({ kind: 'heading' as const, text });
 const list = (items: string[]) => ({ kind: 'list' as const, items });
 const info = (text: string) => ({ kind: 'info' as const, text });
 const link = (text: string, label: string) => ({ kind: 'link' as const, text, label });
-const appPromo = () => ({ kind: 'app-promo' as const });
 
 /* ─── Новости (12) ────────────────────────────────────────────────────── */
 const news: Material[] = [
@@ -50,6 +50,7 @@ const news: Material[] = [
     updatedDate: '2026-06-13',
     previewPlaceholder: 'blue',
     relatedIds: ['a3', 'a11', 'n11'],
+    guideId: 'a3',
     body: [
       p('Раньше показания приходилось диктовать по телефону или записывать в книжку у подъезда. Теперь всё проще: откройте приложение, найдите свой счётчик и введите цифры.'),
       p('Данные сразу попадают в управляющую компанию. Перерасчёта из-за «забыли передать» больше не будет.'),
@@ -60,7 +61,6 @@ const news: Material[] = [
         'Введите показания и нажмите «Отправить»',
       ]),
       info('Передавайте показания с 15 по 25 число каждого месяца — так начисления будут точными.'),
-      appPromo(),
       p('Если счётчик не отображается, проверьте, привязана ли квартира к вашему профилю. Привязать жильё можно за пару минут.'),
     ],
   },
@@ -78,6 +78,7 @@ const news: Material[] = [
     updatedDate: '2026-06-09',
     previewPlaceholder: 'green',
     relatedIds: ['a2', 'a7', 'n6'],
+    guideId: 'a2',
     body: [
       p('Собрание собственников — это когда жильцы решают, что делать с домом: где поставить шлагбаум, как потратить деньги на ремонт, кого выбрать в совет дома.'),
       p('Теперь голосовать можно из дома. Вопросы повестки приходят в приложение, вы отмечаете «за», «против» или «воздержался» — и голос засчитан.'),
@@ -130,6 +131,7 @@ const news: Material[] = [
     updatedDate: '2026-06-03',
     previewPlaceholder: 'magenta',
     relatedIds: ['a5', 'a6', 'n9'],
+    guideId: 'a5',
     body: [
       p('Прорвало трубу у соседей сверху, замкнула проводка — ремонт после таких событий стоит дорого. Страховка покрывает расходы.'),
       p('Оформить полис теперь можно в приложении: выбираете программу, оплачиваете картой, документ приходит на электронную почту.'),
@@ -156,6 +158,9 @@ const news: Material[] = [
     updatedDate: '2026-06-01',
     previewPlaceholder: 'violet',
     relatedIds: ['a9', 'n10'],
+    guideId: 'a9',
+    // pinned-способность сохранена в типе/коде, но демо-флаг снят: лента —
+    // чистая хронология без искусственного «закрепа» поверх свежих новостей.
     body: [
       p('Субсидия — это помощь от государства для семей, у которых расходы на коммуналку слишком высоки по сравнению с доходом.'),
       p('Раньше для оформления собирали стопку справок. Теперь большую часть данных система получает сама — нужно только подать заявление.'),
@@ -362,6 +367,7 @@ const articles: Material[] = [
     updatedDate: '2026-06-10',
     previewPlaceholder: 'amber',
     relatedIds: ['a4', 'n3', 'n7'],
+    priority: true,
     body: [
       p('Капитальный ремонт — это замена и восстановление крупных частей дома: крыши, фасада, инженерных систем, лифтов. Раз в несколько десятилетий любому зданию это нужно.'),
       h('Откуда берутся деньги'),
@@ -374,7 +380,6 @@ const articles: Material[] = [
       h('Как узнать план работ'),
       p('План капремонта составляют на годы вперёд. В нём указано, что и когда отремонтируют в вашем доме.'),
       info('Если работы перенесли без объяснений, обратитесь к региональному оператору капремонта.'),
-      appPromo(),
       h('Что делать собственнику'),
       p('Следите за планом, участвуйте в собраниях и проверяйте, что накопления тратят по назначению. Так дом получит ремонт вовремя и без переплат.'),
     ],
@@ -393,6 +398,8 @@ const articles: Material[] = [
     updatedDate: '2026-06-12',
     previewPlaceholder: 'green',
     relatedIds: ['a7', 'a12', 'n2'],
+    priority: true,
+    actionCta: { label: 'Провести собрание', heading: 'Проведите собрание онлайн' },
     body: [
       p('Собрание собственников — это главный способ принимать решения о доме. Через него выбирают управляющую компанию, утверждают ремонт, ставят шлагбаум.'),
       h('Шаг 1. Подготовьте повестку'),
@@ -424,6 +431,8 @@ const articles: Material[] = [
     updatedDate: '2026-05-28',
     previewPlaceholder: 'blue',
     relatedIds: ['a11', 'n1', 'n11'],
+    priority: true,
+    actionCta: { label: 'Передать показания', heading: 'Передайте показания онлайн' },
     body: [
       p('Счётчик показывает, сколько воды или электричества вы израсходовали. По этим цифрам начисляют плату. Если передать их вовремя, начисления будут точными.'),
       h('Когда снимать показания'),
@@ -486,6 +495,7 @@ const articles: Material[] = [
     updatedDate: '2026-05-20',
     previewPlaceholder: 'magenta',
     relatedIds: ['a6', 'n4'],
+    actionCta: { label: 'Застраховать квартиру', heading: 'Застрахуйте квартиру онлайн' },
     body: [
       p('Страховка квартиры помогает не остаться один на один с дорогим ремонтом, если что-то случится. Но полисы отличаются — важно выбрать тот, что подойдёт именно вам.'),
       h('Что может покрывать полис'),
@@ -600,6 +610,8 @@ const articles: Material[] = [
     updatedDate: '2026-05-25',
     previewPlaceholder: 'violet',
     relatedIds: ['a10', 'n5', 'n10'],
+    priority: true,
+    actionCta: { label: 'Оформить субсидию', heading: 'Оформите субсидию онлайн' },
     body: [
       p('Государство помогает оплачивать коммунальные услуги двумя способами: субсидией и льготой. Их часто путают, хотя работают они по-разному.'),
       h('Субсидия'),
@@ -708,6 +720,38 @@ const articles: Material[] = [
 
 export const materials: Material[] = [...news, ...articles];
 
+/* ─── Поиск: нормализация и текст тела ───────────────────────────────── */
+
+/** Нормализация запроса: нижний регистр, «ё»→«е», схлопывание пробелов. */
+export function normalize(s: string): string {
+  return s.toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
+}
+
+/** Полный текст материала для поиска: заголовки + лид + тело (paragraph/heading/list). */
+export function searchHaystack(m: Material): string {
+  const bodyText = m.body
+    .map((b) => {
+      switch (b.kind) {
+        case 'paragraph':
+        case 'heading':
+          return b.text;
+        case 'list':
+          return b.items.join(' ');
+        default:
+          return '';
+      }
+    })
+    .join(' ');
+  return normalize(`${m.title} ${m.cardTitle} ${m.subtitle} ${bodyText}`);
+}
+
+/** Совпадает ли материал с нормализованным запросом (по телу + заголовкам). */
+export function matchesQuery(m: Material, query: string): boolean {
+  const q = normalize(query);
+  if (!q) return true;
+  return searchHaystack(m).includes(q);
+}
+
 export function getMaterial(type: 'news' | 'article', slug: string): Material | undefined {
   return materials.find((m) => m.type === type && m.slug === slug);
 }
@@ -750,28 +794,112 @@ export function newsByDate(): Material[] {
     .sort((a, b) => b.publishDate.localeCompare(a.publishDate));
 }
 
+/* ─── Период-группировка новостной ленты ─────────────────────────────── */
+
+const MONTHS_NOMINATIVE = [
+  'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+  'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь',
+];
+
+const MONTHS_PREPOSITIONAL = [
+  'январе', 'феврале', 'марте', 'апреле', 'мае', 'июне',
+  'июле', 'августе', 'сентябре', 'октябре', 'ноябре', 'декабре',
+];
+
+/** Группа новостной ленты: ярлык периода + материалы (по дате убыв.). */
+export interface NewsPeriodGroup {
+  /** Стабильный ключ периода (для React key и тестов). */
+  key: string;
+  /** Заголовок периода: «На этой неделе» / «Ранее в июне» / «Май». */
+  label: string;
+  items: Material[];
+}
+
+/** Ярлык периода для даты публикации относительно today.
+ *  «На этой неделе» — в пределах 7 дней; иначе текущий месяц today →
+ *  «Ранее в <месяце>»; прошлые месяцы — название месяца (+ год, если не текущий). */
+function periodFor(publishISO: string, today: string): { key: string; label: string } {
+  const pub = new Date(`${publishISO}T00:00:00`);
+  const now = new Date(`${today}T00:00:00`);
+  const days = Math.floor((now.getTime() - pub.getTime()) / 86_400_000);
+  if (days <= 7) return { key: 'week', label: 'На этой неделе' };
+
+  const sameMonth = pub.getMonth() === now.getMonth() && pub.getFullYear() === now.getFullYear();
+  if (sameMonth) {
+    return { key: `earlier-${pub.getMonth()}`, label: `Ранее в ${MONTHS_PREPOSITIONAL[pub.getMonth()]}` };
+  }
+  const monthLabel = MONTHS_NOMINATIVE[pub.getMonth()];
+  const withYear = pub.getFullYear() !== now.getFullYear();
+  return {
+    key: `m-${pub.getFullYear()}-${pub.getMonth()}`,
+    label: withYear ? `${monthLabel} ${pub.getFullYear()}` : monthLabel,
+  };
+}
+
+/**
+ * Новости, сгруппированные по периодам (реверс-хронология).
+ * Фильтрует по рубрике и поисковому запросу (тело + заголовки, нормализация «ё»).
+ * Pinned-новости выносятся отдельной первой группой «Закреплено» (только без
+ * активного фильтра/поиска — чтобы не «ломать» слот при фильтрации).
+ */
+export function newsGroupedByPeriod(
+  filterRubric?: string | null,
+  query?: string,
+  today: string = TODAY
+): { pinned: Material[]; groups: NewsPeriodGroup[] } {
+  const filterActive = Boolean(filterRubric) || normalize(query ?? '').length > 0;
+
+  const all = materials
+    .filter((m) => m.type === 'news')
+    .filter((m) => !filterRubric || m.rubricId === filterRubric)
+    .filter((m) => matchesQuery(m, query ?? ''))
+    .sort((a, b) => b.publishDate.localeCompare(a.publishDate));
+
+  const pinned = !filterActive ? all.filter((m) => m.pinned) : [];
+  const rest = pinned.length ? all.filter((m) => !m.pinned) : all;
+
+  const order: string[] = [];
+  const byKey = new Map<string, NewsPeriodGroup>();
+  for (const m of rest) {
+    const { key, label } = periodFor(m.publishDate, today);
+    let g = byKey.get(key);
+    if (!g) {
+      g = { key, label, items: [] };
+      byKey.set(key, g);
+      order.push(key);
+    }
+    g.items.push(m);
+  }
+  return { pinned, groups: order.map((k) => byKey.get(k)!) };
+}
+
 /** Группировка статей по рубрикам: секции в порядке справочника `rubrics`,
  *  внутри секции — по `updatedDate` убыв. (кураторская свежесть). Пустые
- *  рубрики опускаются. */
+ *  рубрики опускаются. `excludeIds` — id-материалы, уже показанные выше
+ *  (напр. в «Популярных»), чтобы не дублировать их в секциях рубрик. */
 export function articlesGroupedByRubric(
   filterRubric?: string | null,
-  query?: string
+  query?: string,
+  excludeIds?: ReadonlySet<string>
 ): { rubric: Rubric; items: Material[] }[] {
-  const q = (query ?? '').trim().toLowerCase();
   return rubrics
     .filter((r) => !filterRubric || r.id === filterRubric)
     .map((r) => ({
       rubric: r,
       items: materials
         .filter((m) => m.type === 'article' && m.rubricId === r.id)
-        .filter((m) => {
-          if (!q) return true;
-          const hay = `${m.title} ${m.cardTitle} ${m.subtitle}`.toLowerCase();
-          return hay.includes(q);
-        })
+        .filter((m) => !excludeIds || !excludeIds.has(m.id))
+        .filter((m) => matchesQuery(m, query ?? ''))
         .sort((a, b) => b.updatedDate.localeCompare(a.updatedDate)),
     }))
     .filter((g) => g.items.length > 0);
+}
+
+/** «Популярные статьи» — статьи с флагом priority, по свежести обновления. */
+export function priorityArticles(): Material[] {
+  return materials
+    .filter((m) => m.type === 'article' && m.priority)
+    .sort((a, b) => b.updatedDate.localeCompare(a.updatedDate));
 }
 
 /** Активно ли инфо-сообщение: «сегодня» (TODAY) попадает в [activeFrom, activeTo].
@@ -781,15 +909,10 @@ export function isNoticeActive(notice: Notice, today: string = TODAY): boolean {
 }
 
 /** Сколько материалов заданного типа подходит под поисковый запрос.
- *  Поиск по title + cardTitle + subtitle, без учёта рубрики (как кросс-подсказка). */
+ *  Поиск по телу + заголовкам с нормализацией «ё»/регистра (как кросс-подсказка). */
 export function countMatching(type: MaterialType, query: string): number {
-  const q = query.trim().toLowerCase();
-  if (!q) return 0;
-  return materials.filter((m) => {
-    if (m.type !== type) return false;
-    const hay = `${m.title} ${m.cardTitle} ${m.subtitle}`.toLowerCase();
-    return hay.includes(q);
-  }).length;
+  if (!normalize(query)) return 0;
+  return materials.filter((m) => m.type === type && matchesQuery(m, query)).length;
 }
 
 /** Палитра градиента для плейсхолдер-превью. */

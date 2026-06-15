@@ -4,15 +4,14 @@ import { PageShell } from '../components/layout/PageShell';
 import { FilterChip } from '../components/ui/FilterChip';
 import { Button } from '../components/ui/Button';
 import { Icon } from '../components/ui/Icon';
-import { ContentCard } from '../components/content/ContentCard';
-import { FeaturedNews } from '../components/content/FeaturedNews';
-import { NewsList } from '../components/content/NewsList';
+import { ArticleCard } from '../components/content/ArticleCard';
+import { PriorityStrip } from '../components/content/PriorityStrip';
+import { NewsFeed } from '../components/content/NewsFeed';
 import { Pagination } from '../components/content/Pagination';
 import { NoticeBanner } from '../components/content/NoticeBanner';
 import { SearchField } from '../components/content/SearchField';
 import { useContentStore, PAGE_SIZE } from '../lib/store';
 import {
-  materials,
   rubrics,
   rubricLabel,
   activeNotice,
@@ -20,9 +19,13 @@ import {
   countMatching,
   countByTypeAndRubric,
   articlesGroupedByRubric,
+  priorityArticles,
+  newsGroupedByPeriod,
   materialPath,
   materialHref,
+  normalize,
 } from '../lib/seed';
+import type { NewsPeriodGroup } from '../lib/seed';
 import { plural, PLURAL_FORMS } from '../lib/format';
 import type { Material, MaterialType } from '../lib/types';
 
@@ -79,69 +82,74 @@ export function ListScreen({ type, title, searchPlaceholder }: ListScreenProps) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.search, type]);
 
-  // Демонстрация состояния ошибки: ?error в hash-маршруте (#/news?error)
+  // Демонстрация состояния ошибки: ?error в hash-маршруте (#/news?error) — демо-триггер.
   const hasError = React.useMemo(
     () => typeof window !== 'undefined' && window.location.hash.includes('error'),
     []
   );
   const [dismissedError, setDismissedError] = React.useState(false);
 
-  // Плоская фильтрация (используется новостями; для статей — каталог ниже).
-  const filtered = React.useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return materials
-      .filter((m) => {
-        if (m.type !== type) return false;
-        if (activeRubric && m.rubricId !== activeRubric) return false;
-        if (q) {
-          const hay = `${m.title} ${m.cardTitle} ${m.subtitle}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      })
-      // Новости — реверс-хронология по дате публикации.
-      .sort((a, b) => b.publishDate.localeCompare(a.publishDate));
-  }, [type, activeRubric, query]);
+  const queryActive = normalize(query).length > 0;
+  const filterActive = Boolean(activeRubric) || queryActive;
 
-  // Каталог статей по рубрикам (секции H3 + карточки по updatedDate убыв.).
-  const grouped = React.useMemo(
-    () => (isArticles ? articlesGroupedByRubric(activeRubric, query) : []),
+  // Новости — датированная лента с группировкой по периодам.
+  const { pinned, groups } = React.useMemo(
+    () => (isArticles ? { pinned: [], groups: [] as NewsPeriodGroup[] } : newsGroupedByPeriod(activeRubric, query)),
     [isArticles, activeRubric, query]
   );
+  const totalNews = pinned.length + groups.reduce((s, g) => s + g.items.length, 0);
+
+  // «Популярные статьи» — только без активного фильтра.
+  const priority = React.useMemo(
+    () => (isArticles && !filterActive ? priorityArticles() : []),
+    [isArticles, filterActive]
+  );
+
+  // Каталог статей по рубрикам (секции-хабы + ArticleCard). Материалы, уже
+  // показанные в «Популярных», исключаем из секций — без дублей.
+  const grouped = React.useMemo(() => {
+    if (!isArticles) return [];
+    const exclude = new Set(priority.map((m) => m.id));
+    return articlesGroupedByRubric(activeRubric, query, exclude);
+  }, [isArticles, activeRubric, query, priority]);
 
   const totalFiltered = isArticles
-    ? grouped.reduce((sum, g) => sum + g.items.length, 0)
-    : filtered.length;
+    ? priority.length + grouped.reduce((sum, g) => sum + g.items.length, 0)
+    : totalNews;
   const isEmpty = totalFiltered === 0;
-  const filterActive = Boolean(activeRubric) || query.trim().length > 0;
 
-  // Новости — медийный паттерн (наследован с Главной н/а):
-  // без фильтра — ведущая новость (самая свежая) + лента заголовков из остальных;
-  // при активном фильтре/поиске — ведущую скрываем, показываем только ленту.
-  const showFeatured = !isArticles && !filterActive && filtered.length > 0;
-  const featured = showFeatured ? filtered[0] : null;
-  const rows = showFeatured ? filtered.slice(1) : filtered;
-  const visibleRows = rows.slice(0, page * PAGE_SIZE);
+  // ── Пагинация новостной ленты «по строкам» поверх период-групп ──
+  const visibleLimit = page * PAGE_SIZE;
+  const { visibleGroups, shownRows } = React.useMemo(() => {
+    if (isArticles) return { visibleGroups: [] as NewsPeriodGroup[], shownRows: 0 };
+    let budget = Math.max(0, visibleLimit - pinned.length);
+    const out: NewsPeriodGroup[] = [];
+    for (const g of groups) {
+      if (budget <= 0) break;
+      const items = g.items.slice(0, budget);
+      budget -= items.length;
+      if (items.length) out.push({ ...g, items });
+    }
+    const shown = pinned.length + out.reduce((s, g) => s + g.items.length, 0);
+    return { visibleGroups: out, shownRows: shown };
+  }, [isArticles, groups, pinned.length, visibleLimit]);
 
-  // Кросс-подсказка на empty: тот же запрос в другом разделе (по тексту).
+  // Кросс-подсказка на empty: тот же запрос в другом разделе (по тексту тела).
   const other = OTHER[type];
   const otherCount = React.useMemo(
     () => countMatching(other.type, query),
     [other.type, query]
   );
   const crossHint =
-    isEmpty && query.trim().length > 0 && otherCount > 0
+    isEmpty && queryActive && otherCount > 0
       ? { count: otherCount, label: other.label, path: other.path }
       : null;
 
-  // Постоянная кросс-ссылка под результатами по текущей рубрике (не только empty).
-  // Показываем, только если рубрика выбрана, есть результаты в этом разделе,
-  // и в другом разделе по этой рубрике тоже есть материалы.
+  // Постоянная кросс-ссылка под результатами по текущей рубрике.
   const crossRubricCount =
     activeRubric ? countByTypeAndRubric(other.type, activeRubric) : 0;
   const showCrossRubricLink = !isEmpty && Boolean(activeRubric) && crossRubricCount > 0;
 
-  // Баннер показываем только в активный период (TODAY ∈ [activeFrom, activeTo]).
   const showNotice = !noticeDismissed && isNoticeActive(activeNotice);
 
   function handleMore() {
@@ -158,21 +166,23 @@ export function ListScreen({ type, title, searchPlaceholder }: ListScreenProps) 
     window.scrollTo({ top: 0 });
   }
 
-  // Переход в другой раздел с тем же запросом (кросс-подсказка на empty).
   function goOtherQuery() {
     const q = encodeURIComponent(query.trim());
     navigate(`${other.path}?q=${q}`);
     window.scrollTo({ top: 0 });
   }
 
-  // Переход в другой раздел по текущей рубрике (постоянная кросс-ссылка).
   function goOtherRubric() {
     if (!activeRubric) return;
     navigate(`${other.path}?rubric=${encodeURIComponent(activeRubric)}`);
     window.scrollTo({ top: 0 });
   }
 
-  // Текст постоянной кросс-ссылки по типу другого раздела.
+  function goRubricHub(rubricId: string) {
+    navigate(`/articles?rubric=${encodeURIComponent(rubricId)}`);
+    window.scrollTo({ top: 0 });
+  }
+
   const crossRubricText = activeRubric
     ? other.type === 'article'
       ? `${crossRubricCount} ${plural(crossRubricCount, PLURAL_FORMS.article)} по теме «${rubricLabel(activeRubric)}» →`
@@ -185,37 +195,24 @@ export function ListScreen({ type, title, searchPlaceholder }: ListScreenProps) 
         <NoticeBanner text={activeNotice.text} onDismiss={dismissNotice} />
       )}
 
-      <h1
-        style={{
-          margin: '0 0 24px',
-          fontSize: 32,
-          lineHeight: '40px',
-          letterSpacing: '-1px',
-          fontWeight: 500,
-          color: 'var(--color-text-primary)',
-        }}
-      >
-        {title}
-      </h1>
+      <h1 className="type-h1 list-screen__h1">{title}</h1>
 
       {/* Поиск */}
-      <div style={{ marginBottom: 16, maxWidth: 640 }}>
+      <div className="list-screen__search">
         <SearchField
           value={query}
           placeholder={searchPlaceholder}
-          onSubmit={(v) => setQuery(type, v)}
+          onSubmit={(v) => {
+            // Поиск — глобальный по разделу: сбрасываем активную рубрику,
+            // чтобы запрос искал по всем материалам типа (как у ?q=-кросс-ссылки).
+            if (v) setRubric(type, null);
+            setQuery(type, v);
+          }}
         />
       </div>
 
       {/* Рубрики */}
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: 8,
-          marginBottom: 28,
-        }}
-      >
+      <div className="list-screen__chips">
         <FilterChip active={!activeRubric} onClick={() => setRubric(type, null)}>
           Все
         </FilterChip>
@@ -236,30 +233,29 @@ export function ListScreen({ type, title, searchPlaceholder }: ListScreenProps) 
       ) : isEmpty ? (
         <EmptyState
           onReset={() => { setRubric(type, null); setQuery(type, ''); }}
-          filterActive={filterActive}
+          mode={queryActive ? 'search' : 'filter'}
           crossHint={crossHint}
-          onCrossHint={goOtherQuery}
+          crossHintHref={`${other.path === '/news' ? '#/news' : '#/articles'}?q=${encodeURIComponent(query.trim())}`}
+          onCrossHint={(e) => { e.preventDefault(); goOtherQuery(); }}
         />
       ) : isArticles ? (
         <>
-          {/* Каталог: секции по рубрикам (H3 рубрики + карточки под ней) */}
+          {/* Витрина: «Популярные статьи» (без активного фильтра) */}
+          <PriorityStrip items={priority} onItemClick={go} />
+
+          {/* Секции по рубрикам — заголовок-секция = ссылка-хаб «N материалов →» */}
           {grouped.map((g) => (
-            <section key={g.rubric.id} style={{ marginBottom: 40 }}>
-              <h3
-                style={{
-                  margin: '0 0 16px',
-                  fontSize: 24,
-                  lineHeight: '30px',
-                  letterSpacing: '-1px',
-                  fontWeight: 500,
-                  color: 'var(--color-text-primary)',
-                }}
-              >
-                {g.rubric.label}
-              </h3>
+            <section key={g.rubric.id} className="catalog-section">
+              <RubricHubHeading
+                label={g.rubric.label}
+                count={g.items.length}
+                href={`#/articles?rubric=${encodeURIComponent(g.rubric.id)}`}
+                onClick={(e) => { e.preventDefault(); goRubricHub(g.rubric.id); }}
+                linked={!activeRubric}
+              />
               <div className="content-grid">
                 {g.items.map((m) => (
-                  <ContentCard
+                  <ArticleCard
                     key={m.id}
                     material={m}
                     href={materialHref(m)}
@@ -270,21 +266,22 @@ export function ListScreen({ type, title, searchPlaceholder }: ListScreenProps) 
             </section>
           ))}
           {showCrossRubricLink && (
-            <CrossRubricLink text={crossRubricText} onClick={goOtherRubric} />
+            <CrossRubricLink
+              text={crossRubricText}
+              href={`${other.path === '/news' ? '#/news' : '#/articles'}?rubric=${encodeURIComponent(activeRubric ?? '')}`}
+              onClick={(e) => { e.preventDefault(); goOtherRubric(); }}
+            />
           )}
         </>
       ) : (
         <>
-          {/* Новости — медийный паттерн: ведущая новость + лента заголовков.
-              При активном фильтре/поиске ведущая скрыта (показываем только ленту). */}
-          {featured && (
-            <FeaturedNews
-              material={featured}
-              href={materialHref(featured)}
-              onClick={(e) => go(e, featured)}
-            />
-          )}
-          <NewsList items={visibleRows} onItemClick={go} />
+          {/* Новости — датированная лента с группировкой по периодам. */}
+          <NewsFeed
+            pinned={pinned}
+            groups={visibleGroups}
+            onItemClick={go}
+            showLead={!filterActive}
+          />
           {loadState === 'loading' && (
             <div className="news-list" aria-hidden>
               {Array.from({ length: 3 }).map((_, i) => (
@@ -292,9 +289,13 @@ export function ListScreen({ type, title, searchPlaceholder }: ListScreenProps) 
               ))}
             </div>
           )}
-          <Pagination shown={visibleRows.length} total={rows.length} onMore={handleMore} />
+          <Pagination shown={shownRows} total={totalNews} onMore={handleMore} />
           {showCrossRubricLink && (
-            <CrossRubricLink text={crossRubricText} onClick={goOtherRubric} />
+            <CrossRubricLink
+              text={crossRubricText}
+              href={`${other.path === '/news' ? '#/news' : '#/articles'}?rubric=${encodeURIComponent(activeRubric ?? '')}`}
+              onClick={(e) => { e.preventDefault(); goOtherRubric(); }}
+            />
           )}
         </>
       )}
@@ -308,84 +309,89 @@ interface CrossHint {
   path: string;
 }
 
-/** Постоянная кросс-ссылка под результатами рубрики (в другой раздел). */
-function CrossRubricLink({ text, onClick }: { text: string; onClick: () => void }) {
+/** Заголовок секции-рубрики как ссылка-хаб «{Рубрика} · {N} {материал…} →».
+ *  Навигация — настоящая ссылка <a href="#/…"> (корректная роль для скринридера
+ *  и средней кнопки мыши); onClick перехватывает для SPA-перехода + scroll. */
+function RubricHubHeading({
+  label,
+  count,
+  href,
+  onClick,
+  linked,
+}: {
+  label: string;
+  count: number;
+  href: string;
+  onClick: (e: React.MouseEvent) => void;
+  linked: boolean;
+}) {
+  const countText = `${count} ${plural(count, PLURAL_FORMS.material)}`;
+  if (!linked) {
+    // При активном чипе секция уже одна — заголовок без ссылки-хаба.
+    return <h2 className="type-h3 catalog-section__heading">{label}</h2>;
+  }
   return (
-    <div style={{ marginTop: 24, paddingTop: 20, borderTop: '1px solid var(--color-border-subtle)' }}>
-      <button
-        type="button"
-        onClick={onClick}
-        className="cross-hint-link"
-        style={{
-          fontSize: 16,
-          lineHeight: '24px',
-          fontWeight: 500,
-          color: 'var(--color-action-primary)',
-          background: 'transparent',
-        }}
-      >
+    <h2 className="catalog-section__heading">
+      <a href={href} onClick={onClick} className="rubric-hub-link type-h3">
+        {label} <span className="rubric-hub-link__count">· {countText} →</span>
+      </a>
+    </h2>
+  );
+}
+
+/** Постоянная кросс-ссылка под результатами рубрики (в другой раздел). */
+function CrossRubricLink({
+  text,
+  href,
+  onClick,
+}: {
+  text: string;
+  href: string;
+  onClick: (e: React.MouseEvent) => void;
+}) {
+  return (
+    <div className="cross-rubric">
+      <a href={href} onClick={onClick} className="cross-hint-link cross-rubric__btn">
         {text}
-      </button>
+      </a>
     </div>
   );
 }
 
 function EmptyState({
   onReset,
-  filterActive,
+  mode,
   crossHint,
+  crossHintHref,
   onCrossHint,
 }: {
   onReset: () => void;
-  filterActive: boolean;
+  /** 'search' — пусто по поиску; 'filter' — пусто по фильтру рубрики. */
+  mode: 'search' | 'filter';
   crossHint: CrossHint | null;
-  onCrossHint: () => void;
+  crossHintHref: string;
+  onCrossHint: (e: React.MouseEvent) => void;
 }) {
   const illoSrc = `${ASSET_BASE}/assets/illustrations/empty.png`;
+  const heading = mode === 'search' ? 'По запросу ничего не найдено' : 'В этой рубрике пока пусто';
+  const text =
+    mode === 'search'
+      ? 'Проверьте написание или поищите по-другому'
+      : 'Выберите другую рубрику или вернитесь ко всем материалам';
+  const resetLabel = mode === 'search' ? 'Очистить поиск' : 'Показать все';
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        textAlign: 'center',
-        gap: 12,
-        padding: '64px 24px',
-        background: 'var(--color-background-surface)',
-        border: '1px solid var(--color-border-subtle)',
-        borderRadius: 16,
-      }}
-    >
+    <div className="state-block">
       <StateIllustration src={illoSrc} fallbackIcon="search" alt="Ничего не найдено" />
-      {/* Subtitle 1: 20/24 */}
-      <h2 style={{ margin: 0, fontSize: 20, lineHeight: '24px', fontWeight: 500 }}>
-        Ничего не нашли
-      </h2>
-      {/* Text 16: 16/24 */}
-      <p style={{ margin: 0, fontSize: 16, lineHeight: '24px', color: 'var(--color-text-secondary)' }}>
-        Измените запрос или выберите другую рубрику
-      </p>
+      <h2 className="type-subtitle-1 state-block__title">{heading}</h2>
+      <p className="state-block__text">{text}</p>
       {crossHint && (
-        <button
-          type="button"
-          onClick={onCrossHint}
-          className="cross-hint-link"
-          style={{
-            fontSize: 16,
-            lineHeight: '24px',
-            fontWeight: 500,
-            color: 'var(--color-action-primary)',
-            background: 'transparent',
-          }}
-        >
+        <a href={crossHintHref} onClick={onCrossHint} className="cross-hint-link state-block__cross">
           {`${crossHint.count} ${plural(crossHint.count, PLURAL_FORMS.material)} по запросу — в разделе «${crossHint.label}» →`}
-        </button>
+        </a>
       )}
-      {filterActive && (
-        <Button variant="secondary" onClick={onReset} style={{ marginTop: 8 }}>
-          Сбросить фильтры
-        </Button>
-      )}
+      <Button variant="secondary" onClick={onReset} style={{ marginTop: 8 }}>
+        {resetLabel}
+      </Button>
     </div>
   );
 }
@@ -393,33 +399,17 @@ function EmptyState({
 function ErrorState({ onRetry }: { onRetry: () => void }) {
   const illoSrc = `${ASSET_BASE}/assets/illustrations/error.png`;
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        textAlign: 'center',
-        gap: 12,
-        padding: '64px 24px',
-        background: 'var(--color-background-surface)',
-        border: '1px solid var(--color-border-subtle)',
-        borderRadius: 16,
-      }}
-    >
+    <div className="state-block">
+      {/* Демо-состояние ошибки (триггер ?error в URL). */}
+      <span className="state-block__demo-tag">демо-состояние</span>
       <StateIllustration
         src={illoSrc}
         fallbackIcon="24-status-error"
         fallbackColor="var(--color-error-600)"
         alt="Не удалось загрузить"
       />
-      {/* Subtitle 1: 20/24 */}
-      <h2 style={{ margin: 0, fontSize: 20, lineHeight: '24px', fontWeight: 500 }}>
-        Не удалось загрузить
-      </h2>
-      {/* Text 16: 16/24 */}
-      <p style={{ margin: 0, fontSize: 16, lineHeight: '24px', color: 'var(--color-text-secondary)' }}>
-        Обновите страницу или попробуйте позже
-      </p>
+      <h2 className="type-subtitle-1 state-block__title">Не удалось загрузить</h2>
+      <p className="state-block__text">Обновите страницу или попробуйте позже</p>
       <Button variant="secondary" onClick={onRetry} style={{ marginTop: 8 }}>
         Обновить
       </Button>
@@ -428,8 +418,8 @@ function ErrorState({ onRetry }: { onRetry: () => void }) {
 }
 
 /**
- * Иллюстрация состояния: пытается показать PNG из Figma, при отсутствии файла
- * (onError) — фолбэк на иконку из набора.
+ * Иллюстрация состояния: PNG из Figma, при отсутствии файла (onError) — фолбэк
+ * на иконку из набора.
  */
 function StateIllustration({
   src,

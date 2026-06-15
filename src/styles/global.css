@@ -192,120 +192,533 @@ button:focus-visible {
   }
 }
 
-/* ContentCard hover — карточка-превью является ссылкой <a href> */
-.content-card {
+/* ══════════════════════════════════════════════════════════════════════
+ *  Итерация 5 — UXUI-переработка от потребностей
+ *  Типографика-утилиты, новостная лента (период-группы), витрина статей,
+ *  карточки текст-форвард, sticky ToC, контент→действие.
+ * ══════════════════════════════════════════════════════════════════════ */
+
+/* ───── Типографика-утилиты (токены, не хардкод) ───── */
+/* H1 раздела и карточки = Headline 2 (40/44 desktop): главный заголовок не
+   должен быть мельче нижестоящих (H1 статьи). Единая высота иерархии. */
+.type-h1 {
+  font-size: var(--font-size-h2);
+  line-height: var(--line-height-h2);
+  letter-spacing: var(--letter-spacing-h2);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+.type-h2 {
+  font-size: var(--font-size-h2);
+  line-height: var(--line-height-h2);
+  letter-spacing: var(--letter-spacing-h2);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+.type-h3 {
+  font-size: var(--font-size-h3);
+  line-height: var(--line-height-h3);
+  letter-spacing: var(--letter-spacing-h3);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+.type-h4 {
+  font-size: var(--font-size-h4);
+  line-height: var(--line-height-h4);
+  letter-spacing: var(--letter-spacing-h4);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+.type-subtitle-1 {
+  font-size: var(--font-size-subtitle-1);
+  line-height: var(--line-height-subtitle-1);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+.type-caption {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+}
+/* Период-ярлык ленты: обычный регистр (без КАПСА — §9 редполитики).
+   «На этой неделе», «Ранее в июне», «Май». */
+.type-overline {
+  margin: 0;
+  font-size: var(--font-size-subtitle-1);
+  line-height: var(--line-height-subtitle-1);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0;
+  color: var(--color-text-secondary);
+}
+
+/* ───── Шапка списка ───── */
+.list-screen__h1 {
+  margin: 0 0 var(--space-6);
+}
+.list-screen__search {
+  margin-bottom: var(--space-4);
+  max-width: 640px;
+}
+.list-screen__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-8);
+}
+
+/* ───── Новостная лента: период-группы, 1 колонка (чистая хронология) ───── */
+.news-feed {
   display: flex;
   flex-direction: column;
-  text-align: left;
-  width: 100%;
-  color: inherit;
-  text-decoration: none;
-  background: var(--color-background-surface);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 16px;
-  overflow: hidden;
-  transition: box-shadow 0.15s, transform 0.15s, border-color 0.15s;
+  gap: var(--space-10);
 }
-.content-card:hover {
-  box-shadow: var(--shadow-hover);
-  transform: translateY(-2px);
-  border-color: var(--color-border-default);
-  text-decoration: none;
-}
-.content-card:active {
-  transform: translateY(0);
-}
-
-/* ───── Новости — медийный паттерн (наследован с Главной н/а) ───── */
-
-/* Ведущая новость (featured): крупная иллюстрация + заголовок-лид. Кликабельна целиком. */
-.featured-news {
-  display: grid;
-  grid-template-columns: minmax(0, 440px) 1fr;
-  gap: 32px;
-  align-items: stretch;
-  margin-bottom: 32px;
-  color: inherit;
-  text-decoration: none;
-  background: var(--color-background-surface);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 16px;
-  overflow: hidden;
-  transition: box-shadow 0.15s, transform 0.15s, border-color 0.15s;
-}
-.featured-news:hover {
-  box-shadow: var(--shadow-hover);
-  transform: translateY(-2px);
-  border-color: var(--color-border-default);
-  text-decoration: none;
-}
-.featured-news:active {
-  transform: translateY(0);
-}
-.featured-news__media {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 260px;
-}
-.featured-news__body {
+.news-feed__group {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  padding: 32px 32px 32px 0;
 }
-@media (max-width: 768px) {
-  .featured-news {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-  .featured-news__media {
-    min-height: 200px;
-  }
-  .featured-news__body {
-    padding: 24px;
-  }
+.news-feed__period {
+  margin: 0 0 var(--space-4);
 }
 
-/* Лента заголовков: 2 колонки на десктопе, разделители-линии между строками. */
+/* Список строк внутри периода: 1 колонка, разделители между строками. */
 .news-list {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0 48px;
+  display: flex;
+  flex-direction: column;
   border-top: 1px solid var(--color-border-subtle);
 }
-@media (max-width: 768px) {
-  .news-list {
-    grid-template-columns: 1fr;
-  }
-}
 
-/* Строка-ссылка: дата сверху + заголовок под ней, без иллюстрации и без рубрики. */
+/* Строка ленты: дата + заголовок-ссылка + лид. A11y — ссылка на заголовке +
+   псевдо-оверлей делает кликабельной всю строку (контент не обёрнут в <a>). */
 .news-row {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 20px 0;
-  color: inherit;
-  text-decoration: none;
+  gap: var(--space-1);
+  padding: var(--space-4) 0;
   border-bottom: 1px solid var(--color-border-subtle);
 }
-.news-row:hover {
+.news-row__date {
+  color: var(--color-text-secondary);
+}
+.news-row__title {
+  color: var(--color-text-primary);
   text-decoration: none;
+}
+/* Псевдо-оверлей: вся строка кликабельна без обёртки контента в ссылку. */
+.news-row__overlay-anchor::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
 }
 .news-row:hover .news-row__title {
   color: var(--color-text-link);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.news-row:active .news-row__title {
-  opacity: 0.7;
+.news-row__lead {
+  font-size: var(--font-size-body-sm);
+  line-height: var(--line-height-body-sm);
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+}
+.news-row__lead--1 { -webkit-line-clamp: 1; line-clamp: 1; }
+.news-row__lead--2 { -webkit-line-clamp: 2; line-clamp: 2; }
+
+/* Лид-строка первого элемента первой группы: заголовок Headline 3, лид Text 16
+   в 2 строки, заметно больше воздуха — усиленное отличие от обычных строк.
+   Нижний разделитель сохранён (как у всех строк ленты). */
+.news-row--lead {
+  gap: var(--space-3);
+  padding: var(--space-6) 0 var(--space-6);
+}
+.news-row--lead .news-row__date {
+  color: var(--color-action-primary);
+  font-weight: var(--font-weight-medium);
+}
+.news-row--lead .news-row__lead {
+  font-size: var(--font-size-body-md);
+  line-height: var(--line-height-body-md);
+  color: var(--color-text-primary);
 }
 
-/* Оглавление статьи */
-.toc-link:hover {
+/* ───── Витрина статей: «Популярные» + рубрики-хабы ───── */
+.priority-strip {
+  margin-bottom: var(--space-12);
+}
+.priority-strip__title {
+  margin: 0 0 var(--space-4);
+}
+.catalog-section {
+  margin-bottom: var(--space-10);
+}
+.catalog-section__heading {
+  margin: 0 0 var(--space-4);
+}
+
+/* Заголовок-секция как ссылка-хаб «{Рубрика} · {N} материалов →». */
+.rubric-hub-link {
+  display: inline;
+  text-align: left;
+  color: var(--color-text-primary);
+  transition: color 0.15s;
+}
+.rubric-hub-link:hover,
+.rubric-hub-link:hover .rubric-hub-link__count {
+  color: var(--color-text-link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.rubric-hub-link__count {
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-regular);
+}
+
+/* ───── Карточка статьи — текст-форвард, без градиент-превью ───── */
+.article-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  background: var(--color-background-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
+  transition: box-shadow 0.15s, transform 0.15s, border-color 0.15s;
+}
+.article-card:hover {
+  box-shadow: var(--shadow-hover);
+  transform: translateY(-2px);
+  border-color: var(--color-border-default);
+}
+.article-card:active {
+  transform: translateY(0);
+}
+.article-card--emphasis {
+  background: var(--color-accent-50);
+  border-color: var(--color-accent-300);
+}
+.article-card__title {
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+/* Псевдо-оверлей карточки: клик по всей карточке через ссылку-заголовок. */
+.article-card__overlay-anchor::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.article-card:hover .article-card__title {
+  color: var(--color-text-link);
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+.article-card__lead {
+  font-size: var(--font-size-body-sm);
+  line-height: var(--line-height-body-sm);
+  color: var(--color-text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.article-card__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  /* Прижать мету к низу карточки — мета-строки выравниваются в сетке. */
+  margin-top: auto;
+  /* Pill и мета вне оверлея кликабельной зоны (декоративные). */
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+.article-card__updated {
+  color: var(--color-text-secondary);
+}
+
+/* ───── Чтение: sticky ToC-рейл слева + основной столбец ─────
+   Двухколоночный grid (240px + тело) включается ТОЛЬКО при наличии оглавления
+   (класс `reading-shell--toc`). Без ToC (новости и короткие статьи) — обычный
+   одноколоночный поток в узком `container--reading` (≤760px), иначе тело
+   падало бы в 240px-трек и зажималось. */
+.reading-shell {
+  display: block;
+}
+.reading-rail {
+  display: none;
+}
+.reading-toc-inline {
+  display: block;
+}
+@media (min-width: 1024px) {
+  .reading-shell--toc {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: var(--space-10);
+    align-items: start;
+    max-width: 1040px;
+  }
+  .reading-shell--toc .reading-rail {
+    display: block;
+    position: sticky;
+    top: var(--space-6);
+  }
+  .reading-shell--toc .reading-toc-inline {
+    display: none;
+  }
+}
+.reading__h1 {
+  margin: var(--space-4) 0 var(--space-3);
+}
+.reading__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+  flex-wrap: wrap;
+}
+.reading__meta-date {
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-secondary);
+}
+/* Лид-абзац под H1 — смысловой первый абзац, основной цвет текста (не вторичный).
+   Ограничен мерой строки тела (≤680px). */
+.reading__lead {
+  margin: 0 0 var(--space-7);
+  max-width: 680px;
+  font-size: var(--font-size-subtitle-1);
+  line-height: var(--line-height-subtitle-1);
+  color: var(--color-text-primary);
+}
+
+/* ───── Оглавление (ToC) ───── */
+.toc__title {
+  margin: 0 0 var(--space-3);
+  font-weight: var(--font-weight-medium);
+}
+.toc__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.toc-link {
+  font-size: var(--font-size-body-md);
+  line-height: var(--line-height-body-md);
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-regular);
+  transition: color 0.15s;
+}
+.toc-link:hover {
+  color: var(--color-text-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.toc-link--active {
+  color: var(--color-text-link);
+  font-weight: var(--font-weight-medium);
+}
+/* Inline-вариант ToC (узкий экран) — карточка в теле. */
+.toc--inline {
+  margin: 0 0 var(--space-7);
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-background-surface-subtle);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+}
+.toc--rail .toc__list {
+  border-left: 2px solid var(--color-border-subtle);
+  padding-left: var(--space-4);
+}
+.toc--rail .toc-link--active {
+  margin-left: -2px;
+  padding-left: 0;
+  box-shadow: -2px 0 0 0 var(--color-action-primary);
+}
+
+/* Тело материала (MaterialBody): мера строки ≈66 знаков для комфортного
+   чтения — ограничиваем ширину текстового потока до 680px. */
+.material-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 680px;
+}
+
+/* Текстовые блоки тела (вынесено из inline-стилей в MaterialBody). */
+.material-body__p,
+.material-body__li {
+  margin: 0;
+  font-size: var(--font-size-body-md);
+  line-height: var(--line-height-body-md);
+  color: var(--color-text-primary);
+}
+.material-body__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-left: 0;
+}
+.material-body__li {
+  position: relative;
+  padding-left: var(--space-6);
+}
+.material-body__bullet {
+  position: absolute;
+  left: 6px;
+  top: 9px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-action-primary);
+}
+
+/* Подзаголовок тела статьи/новости (H2 внутри MaterialBody). */
+.material-body__h2 {
+  margin: var(--space-3) 0 0;
+  scroll-margin-top: var(--space-6);
+}
+
+/* ───── Контент → действие ───── */
+.action-cta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-8);
+  padding: var(--space-6);
+  background: var(--color-accent-50);
+  /* Несущий бордер ≥3:1 (accent-300) — на accent-50 фоне виден чётко. */
+  border: 1px solid var(--color-accent-300);
+  border-radius: var(--radius-2xl);
+}
+.action-cta__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: var(--radius-lg);
+  background: var(--color-accent-100);
+  color: var(--color-accent-700);
+}
+.action-cta__body {
+  flex: 1;
+  min-width: 0;
+}
+.action-cta__heading {
+  margin: 0 0 var(--space-1);
+}
+.action-cta__text {
+  margin: 0;
+  font-size: var(--font-size-body-sm);
+  line-height: var(--line-height-body-sm);
+  color: var(--color-text-secondary);
+}
+
+/* Мост в гайд (новость → статья). */
+.guide-bridge {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-8);
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-accent-50);
+  /* Несущий бордер ≥3:1 (accent-300). */
+  border: 1px solid var(--color-accent-300);
+  border-radius: var(--radius-lg);
+  flex-wrap: wrap;
+}
+.guide-bridge__icon {
+  display: inline-flex;
+  color: var(--color-accent-700);
+  flex-shrink: 0;
+}
+.guide-bridge__label {
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+}
+.guide-bridge__link {
+  font-size: var(--font-size-body-md);
+  line-height: var(--line-height-body-md);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-action-primary);
+}
+.guide-bridge__link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ───── Состояния списка ───── */
+.state-block {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-3);
+  padding: 64px var(--space-6);
+  background: var(--color-background-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
+}
+.state-block--tall {
+  padding: 96px var(--space-6);
+  gap: var(--space-4);
+}
+.state-block__title {
+  margin: 0;
+}
+.state-block__text {
+  margin: 0;
+  font-size: var(--font-size-body-md);
+  line-height: var(--line-height-body-md);
+  color: var(--color-text-secondary);
+}
+.state-block__cross {
+  font-size: var(--font-size-body-md);
+  line-height: var(--line-height-body-md);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-action-primary);
+  background: transparent;
+}
+.state-block__demo-tag {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  font-size: var(--font-size-caption);
+  color: var(--color-text-secondary);
+  border: 1px dashed var(--color-border-default);
+  border-radius: var(--radius-sm);
+  padding: 2px 8px;
+}
+
+/* Постоянная кросс-ссылка под результатами рубрики. */
+.cross-rubric {
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border-subtle);
+}
+.cross-rubric__btn {
+  font-size: var(--font-size-body-md);
+  line-height: var(--line-height-body-md);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-action-primary);
+  background: transparent;
+}
+
+/* ───── Related-блоки (навигация в конце чтения) ───── */
+.related-block {
+  margin-top: var(--space-12);
+}
+.related-block__title {
+  margin: 0 0 var(--space-5);
 }
 
 /* Inline body links */
